@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+.gitattributes
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+site
+worker
+CLAUDE.md

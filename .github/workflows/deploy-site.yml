@@ -1,0 +1,23 @@
+# Выкладывает сайт на skedy.org (Worker «skedy-site», только статические файлы; site/wrangler.toml).
+# Запускается при каждом изменении main — как GitHub Pages для school-schedule.github.io.
+# Секреты — те же, что у Deploy Worker (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID).
+# Вручную: Actions → Deploy Site → Run workflow.
+name: Deploy Site
+on:
+  push:
+    branches: [main, claude/great-rubin-10uxml]
+    paths-ignore: ['worker/**', 'CLAUDE.md']
+  workflow_dispatch:
+concurrency: site-deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: site
+          wranglerVersion: '4'
+          command: deploy

@@ -1,0 +1,15 @@
+# Сайт Skedy на skedy.org: Worker только со статическими файлами из корня репозитория
+# (те же, что на school-schedule.github.io). Кода нет — запросы к файлам бесплатны.
+# Выкладывает GitHub Actions (.github/workflows/deploy-site.yml) при каждом изменении main.
+# Что не выкладывать — ../.assetsignore.
+name = "skedy-site"
+compatibility_date = "2026-10-05"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "skedy.org", custom_domain = true },
+  { pattern = "www.skedy.org", custom_domain = true }
+]
+
+[assets]
+directory = ".."
