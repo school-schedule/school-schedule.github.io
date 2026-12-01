@@ -24,9 +24,25 @@
         if (PRE.test(k) && !SKIP.test(k)) d[k] = ls.getItem(k);
       }
     } catch (e) {}
-    var pay = encodeURIComponent(JSON.stringify({ v: 1, d: d, h: location.hash.slice(1) }));
-    if (pay.length > MAX) return;
-    location.replace('https://' + NEW + location.pathname + location.search + '#mig=' + pay);
+    // включённые уведомления: адрес старой подписки (у каждого приложения — своя, по scope) переезжает
+    // как <приложение>.oldPush; новый сайт, когда в нём включат уведомления, отпишет старую (skedyOldPushOff) —
+    // иначе на телефон приходило бы по два одинаковых уведомления
+    var go = function () {
+      var pay = encodeURIComponent(JSON.stringify({ v: 1, d: d, h: location.hash.slice(1) }));
+      if (pay.length > MAX) return;
+      location.replace('https://' + NEW + location.pathname + location.search + '#mig=' + pay);
+    };
+    var on = function (p) { return d[p + '.push'] === 'on' || (ls && ls.getItem(p + '.push') === 'on'); };
+    if (!(on('sched') || on('skedyT') || on('skedyPa')) || !navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return go();
+    var done = false, fin = function () { if (!done) { done = true; go(); } };
+    setTimeout(fin, 1500);
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (r) {
+        var p = /\/teacher\/$/.test(r.scope) ? 'skedyT' : /\/parents\/$/.test(r.scope) ? 'skedyPa' : /\/preview\/$/.test(r.scope) ? '' : 'sched';
+        if (!p || !on(p) || !r.pushManager) return null;
+        return r.pushManager.getSubscription().then(function (sub) { if (sub && sub.endpoint) d[p + '.oldPush'] = sub.endpoint; }, function () {});
+      }));
+    }).then(fin, fin);
     return;
   }
   var m = /^#mig=(.*)$/.exec(location.hash);
@@ -42,3 +58,14 @@
   var hh = o && typeof o.h === 'string' && o.h ? '#' + o.h : '';
   try { history.replaceState(history.state, '', location.pathname + location.search + hh); } catch (e) { location.hash = hh; }
 })();
+
+/* Новый сайт: уведомления включены и подписка отправлена — старую подписку (со school-schedule.github.io) убираем
+ * на сервере (POST /unsubscribe, как при выключении). p — 'sched' | 'skedyT' | 'skedyPa', api — адрес Worker. */
+function skedyOldPushOff(p, api) {
+  try {
+    var k = p + '.oldPush', ep = localStorage.getItem(k);
+    if (!ep || !api) return;
+    fetch(api + '/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: ep }) })
+      .then(function (r) { if (r.ok) localStorage.removeItem(k); }, function () {});
+  } catch (e) {}
+}

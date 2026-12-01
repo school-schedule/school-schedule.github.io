@@ -2019,7 +2019,7 @@ function sendSub(sub,force){
   if(!force&&sGet('localStorage','sched.pushsig')===sig)return Promise.resolve();
   return fetch(API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub,classId:prefs.classId,groups:myGroupIds(),lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);});
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);if(window.skedyOldPushOff)skedyOldPushOff('sched',API);});
 }
 function swReady(){return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;});}
 function enablePush(){

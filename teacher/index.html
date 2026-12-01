@@ -424,7 +424,7 @@ function swReady(){return navigator.serviceWorker.register('../sw.js',{scope:'./
 function sendSub(sub,force){
   var sig=[sub.endpoint,normT(prefs.teacher),prefs.lang].join('|');if(!force&&sGet('skedyT.pushsig')===sig)return Promise.resolve();
   return fetch(API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub,teacher:prefs.teacher,lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyT.pushsig',sig);});
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyT.pushsig',sig);if(window.skedyOldPushOff)skedyOldPushOff('skedyT',API);});
 }
 function enablePush(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ui.msg=t(isIOS()&&!standalone()?'pushNeedInstall':'pushUnsupported');render();return;}

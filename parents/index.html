@@ -537,7 +537,7 @@ function subKids(){return kidsOk().slice(0,6).map(function(k){var c=byId(STATE.c
 function sendSub(sub,force){
   var kids=subKids(),sig=[sub.endpoint,prefs.lang,JSON.stringify(kids)].join('|');if(!force&&sGet('skedyPa.pushsig')===sig)return Promise.resolve();
   return fetch(API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub,kids:kids,lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyPa.pushsig',sig);});
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyPa.pushsig',sig);if(window.skedyOldPushOff)skedyOldPushOff('skedyPa',API);});
 }
 function enablePush(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ui.msg=t(isIOS()&&!standalone()?'pushNeedInstall':'pushUnsupported');render();return;}
