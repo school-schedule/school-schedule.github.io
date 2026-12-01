@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /preview/
+
+Sitemap: https://skedy.org/sitemap.xml
