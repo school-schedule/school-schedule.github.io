@@ -652,6 +652,7 @@ function chev(n){var r=(n<0)===(document.documentElement.dir==='rtl');return '<s
 function renderPick(){
   var h='<div class="welcome">'+LOGO.replace('class="logo"','class="logo big"')+'<h1>'+esc(t('app'))+'</h1></div>';
   h+='<div class="field">'+langSwitch()+'</div>';
+  if(standalone()&&isIOS()&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'skedyT');
   h+='<h2>'+esc(t('pickTitle'))+'</h2><p class="sub">'+esc(t('pickSub'))+'</p>';
   h+='<input class="input" id="q" type="search" autocomplete="off" dir="auto" placeholder="'+esc(t('searchPh'))+'" value="'+esc(ui.q)+'">';
   var q=normQ(ui.q),n=0;h+='<div class="list" id="tl">';
@@ -762,7 +763,7 @@ function renderMore(){
   h+='<button class="secondary" data-act="tab" data-id="holidays">🏖️ '+esc(t('holBtn'))+'</button>';
   if(window.SkedyMap)h+='<button class="secondary" data-act="map">🗺️ '+esc(t('mapBtn'))+'</button>';
   h+='<button class="secondary" data-act="change">'+esc(t('changeMe'))+'</button>';
-  if(!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)&&navigator.standalone!==true)h+='<div class="notice plain small"><b>'+esc(t('install'))+'</b><br>'+esc(t('installHint'))+'</div>';
+  if(!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)&&navigator.standalone!==true)h+='<div class="notice plain small"><b>'+esc(t('install'))+'</b><br>'+esc(t('installHint'))+'</div>'+(isIOS()&&window.skedyMvHtml?skedyMvHtml('copy',prefs.lang,'skedyT'):'');
   h+='</div><div class="center" style="margin-top:10px"><a class="link" href="../">'+esc(t('studentApp'))+'</a></div>';
   h+='<div class="center" style="margin-top:10px"><a class="link" href="../admin/">'+esc(t('adminApp'))+'</a></div>';
   return h+'<div class="foot">'+(STATE.updatedAt?esc(t('updated'))+': '+esc(fmtStamp(STATE.updatedAt))+'<br>':'')+esc(t('notOfficial'))+'</div>';

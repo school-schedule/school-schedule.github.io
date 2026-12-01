@@ -1,10 +1,10 @@
 # Skedy (formerly המערכת שלי)
 
-A personal school timetable for 10th grade (שכבת י׳) students, live at **https://school-schedule.github.io/**.
+A personal school timetable for 10th grade (שכבת י׳) students, live at **https://skedy.org/** (the old address school-schedule.github.io still works and moves you over).
 
 Each student picks their class and groups once (math, English, majors, …) and from then on sees only their own lessons for the day, already updated with cancellations, room changes, tests and exams.
 
-Teachers have their own app at **https://school-schedule.github.io/teacher/** (*Skedy Teachers*): a teacher picks their name and sees only their lessons — which class or group, the room, cancellations and tests.
+Teachers have their own app at **https://skedy.org/teacher/** (*Skedy Teachers*): a teacher picks their name and sees only their lessons — which class or group, the room, cancellations and tests.
 
 It combines the best of the two apps the school uses: **משוב** has a personal timetable but no changes, **שחף** has the changes but only a grade-wide timetable.
 
