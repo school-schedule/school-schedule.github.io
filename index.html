@@ -1167,6 +1167,22 @@ function confetti(x,y){
     P.forEach(function(p){p.vy+=.28;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.max(0,1-f/95);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(f/6+p.r)));g.restore();});
     if(f<95)requestAnimationFrame(frame);else c.remove();})();
 }
+// значок на логотипе (❄️, 🕎…): нажали — такие же значки падают сверху, покачиваясь, ~3 с (canvas, без библиотек)
+function emojiFall(e){
+  try{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;}catch(x){}
+  if(emojiFall.on)return;
+  var c=document.createElement('canvas'),dpr=window.devicePixelRatio||1,W=window.innerWidth,H=window.innerHeight,g=c.getContext('2d');if(!g)return;
+  emojiFall.on=true;c.className='confetti';c.width=W*dpr;c.height=H*dpr;document.body.appendChild(c);g.scale(dpr,dpr);
+  g.textAlign='center';g.textBaseline='middle';
+  var P=[],i,f=0,N=Math.min(60,Math.round(W/9)),END=200,spin=e==='❄️';
+  for(i=0;i<N;i++)P.push({x:Math.random()*W,y:-20-Math.random()*H*.9,v:1.6+Math.random()*2.4,s:14+Math.random()*18,a:Math.random()*6.28,w:.02+Math.random()*.03,amp:10+Math.random()*22,r:Math.random()*6.28,vr:(Math.random()-.5)*.05});
+  (function frame(){g.clearRect(0,0,W,H);f++;
+    var fade=f>END-40?Math.max(0,(END-f)/40):1;
+    P.forEach(function(p){p.y+=p.v;p.a+=p.w;if(spin)p.r+=p.vr;
+      g.save();g.translate(p.x+Math.sin(p.a)*p.amp,p.y);if(spin)g.rotate(p.r);g.globalAlpha=fade*(.65+.35*(p.s/32));
+      g.font=p.s+'px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif';g.fillText(e,0,0);g.restore();});
+    if(f<END)requestAnimationFrame(frame);else{c.remove();emojiFall.on=false;}})();
+}
 // новая отмена урока (сегодня и дальше) — один раз конфетти
 function cheerCheck(){
   if(ui.screen!=='day'||ui.date<todayISO())return;
@@ -2226,7 +2242,7 @@ root.addEventListener('click',function(e){
         return fetch(API+'/data',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){STATE=d;draft=clone(d);dirty=false;ui.backups=null;toast(t('restored'));render();});
       });break;
     case 'report':openChat();break;
-    case 'logo':var oc=occasion();if(oc)toast(oc.e+' '+(oc.txt[prefs.lang]||''));break;
+    case 'logo':var oc=occasion();if(oc){toast(oc.e+' '+(oc.txt[prefs.lang]||''));emojiFall(oc.e);}break;
     case 'search':ui.search={q:''};render();var sqi=document.getElementById('sq');if(sqi)sqi.focus();break;
     case 'searchClose':ui.search=null;render();break;
     case 'searchGo':ui.date=el.getAttribute('data-d');ui.search=null;slideAll.only='days';render();window.scrollTo(0,0);break;
