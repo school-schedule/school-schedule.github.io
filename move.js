@@ -16,7 +16,9 @@
   if (h === OLD) {
     var standalone = false;
     try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
-    if (standalone || /[?&]stay\b/.test(location.search)) return;
+    if (/[?&]stay\b/.test(location.search)) return;
+    // установленное приложение: не перебрасываем, а показываем экран «Skedy переехал» (moveScreen); «Позже» — на 3 дня
+    if (standalone) { try { if (Date.now() - (+ls.getItem('skedyMove.later') || 0) < 3 * 864e5) return; } catch (e) {} }
     var d = {};
     try {
       for (var i = 0; ls && i < ls.length; i++) {
@@ -28,9 +30,11 @@
     // как <приложение>.oldPush; новый сайт, когда в нём включат уведомления, отпишет старую (skedyOldPushOff) —
     // иначе на телефон приходило бы по два одинаковых уведомления
     var go = function () {
+      var base = 'https://' + NEW + location.pathname + location.search;
       var pay = encodeURIComponent(JSON.stringify({ v: 1, d: d, h: location.hash.slice(1) }));
+      if (standalone) return moveScreen(pay.length > MAX ? base : base + '#mig=' + pay, d);
       if (pay.length > MAX) return;
-      location.replace('https://' + NEW + location.pathname + location.search + '#mig=' + pay);
+      location.replace(base + '#mig=' + pay);
     };
     var on = function (p) { return d[p + '.push'] === 'on' || (ls && ls.getItem(p + '.push') === 'on'); };
     if (!(on('sched') || on('skedyT') || on('skedyPa')) || !navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return go();
@@ -68,4 +72,52 @@ function skedyOldPushOff(p, api) {
     fetch(api + '/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: ep }) })
       .then(function (r) { if (r.ok) localStorage.removeItem(k); }, function () {});
   } catch (e) {}
+}
+
+/* Экран «Skedy переехал» в установленном приложении на старом адресе. url — skedy.org с #mig=…, d — память. */
+function moveScreen(url, d) {
+  var j = function (k) { try { return JSON.parse(d[k] || 'null'); } catch (e) { return null; } };
+  var p = /\/teacher\//.test(location.pathname) ? j('skedyT.prefs') : /\/parents\//.test(location.pathname) ? j('skedyPa.prefs') : j('sched.prefs');
+  var lang = p && /^(he|en|ru)$/.test(p.lang) ? p.lang : 'he';
+  var T = {
+    he: { t: 'Skedy עבר לכתובת חדשה', b: 'מעכשיו Skedy נמצא ב־skedy.org. האפליקציה הזו תפסיק להתעדכן בקרוב — כדאי להתקין את החדשה.', go: 'פתיחת skedy.org',
+      ios: 'בספארי: שיתוף ← „הוספה למסך הבית”. אחר כך פותחים את Skedy החדש', iosC: ' ומקלידים את הקוד.', and: 'בכרום: תפריט ⋮ ← „התקנת אפליקציה”.',
+      code: 'קוד ההעברה שלך', kids: 'הקודים של הילדים', del: 'אחר כך מוחקים את הסמל הישן — כדי שלא יגיעו שתי התראות.', later: 'אחר כך' },
+    en: { t: 'Skedy has moved', b: 'Skedy now lives at skedy.org. This app will stop updating soon — install the new one.', go: 'Open skedy.org',
+      ios: 'In Safari: Share → “Add to Home Screen”. Then open the new Skedy', iosC: ' and enter the code.', and: 'In Chrome: menu ⋮ → “Install app”.',
+      code: 'Your transfer code', kids: 'Your children’s codes', del: 'Then delete the old icon so notifications don’t come twice.', later: 'Later' },
+    ru: { t: 'Skedy переехал', b: 'Теперь Skedy живёт на skedy.org. Это приложение скоро перестанет обновляться — поставь новое.', go: 'Открыть skedy.org',
+      ios: 'В Safari: «Поделиться» → «На экран „Домой“». Потом открой новый Skedy', iosC: ' и введи код.', and: 'В Chrome: меню ⋮ → «Установить приложение».',
+      code: 'Твой код переноса', kids: 'Коды детей', del: 'Потом удали старую иконку, чтобы уведомления не приходили по два раза.', later: 'Позже' }
+  }[lang];
+  var e = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var codes = [], label = T.code;
+  if (/\/parents\//.test(location.pathname)) {
+    label = T.kids;
+    ((p && p.kids) || []).forEach(function (k) { if (k && k.code && !k.gone) codes.push({ c: k.code, n: k.name }); });
+  } else if (!/\/(teacher|admin)\//.test(location.pathname)) {
+    var me = j('sched.palMe'); if (me && me.code) codes.push({ c: me.code });
+  }
+  var css = '#skmove{position:fixed;inset:0;z-index:2147483000;background:#171717;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:auto;' +
+    'padding:calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center}' +
+    '#skmove .in{max-width:420px;width:100%}#skmove .lg{width:64px;height:64px;border-radius:18px;background:#C6FF00;color:#171717;font-weight:800;font-size:26px;' +
+    'display:flex;align-items:center;justify-content:center;margin:0 auto 20px}#skmove h1{font-size:26px;margin:0 0 10px;text-align:center}' +
+    '#skmove p{color:#bdbdbd;font-size:16px;line-height:1.45;margin:0 0 16px;text-align:center}' +
+    '#skmove .go{display:block;background:#C6FF00;color:#171717;text-decoration:none;font-weight:700;font-size:17px;text-align:center;border-radius:14px;padding:15px;margin:8px 0 20px}' +
+    '#skmove .box{background:#242424;border-radius:14px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.45}' +
+    '#skmove .c{font-size:13px;color:#9a9a9a;margin-bottom:4px}#skmove .cv{font-size:24px;font-weight:700;color:#C6FF00;letter-spacing:2px}#skmove .nm{font-size:16px;font-weight:400;color:#bdbdbd;letter-spacing:0;margin-inline-start:8px}' +
+    '#skmove .later{display:block;width:100%;background:none;border:0;color:#9a9a9a;font:inherit;font-size:16px;padding:14px;margin-top:4px;min-height:44px}';
+  var h = '<style>' + css + '</style><div class="in"><div class="lg" dir="ltr">sk.</div><h1>' + e(T.t) + '</h1><p>' + e(T.b) + '</p>' +
+    '<a class="go" href="' + e(url) + '" target="_blank" rel="noopener">' + e(T.go) + '</a>' +
+    '<div class="box">' + e(ios ? T.ios + (codes.length ? T.iosC : '.') : T.and) + '</div>' +
+    (ios && codes.length ? '<div class="box"><div class="c">' + e(label) + '</div>' + codes.map(function (c) { return '<div class="cv"><bdi>' + e(c.c) + '</bdi>' + (c.n ? ' <bdi class="nm">' + e(c.n) + '</bdi>' : '') + '</div>'; }).join('') + '</div>' : '') +
+    '<div class="box">' + e(T.del) + '</div><button class="later" type="button">' + e(T.later) + '</button></div>';
+  var show = function () {
+    if (document.getElementById('skmove')) return;
+    var el = document.createElement('div'); el.id = 'skmove'; el.dir = lang === 'he' ? 'rtl' : 'ltr'; el.lang = lang; el.innerHTML = h;
+    el.querySelector('.later').onclick = function () { try { localStorage.setItem('skedyMove.later', String(Date.now())); } catch (x) {} el.parentNode.removeChild(el); };
+    document.body.appendChild(el);
+  };
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
 }
