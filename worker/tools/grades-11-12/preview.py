@@ -21,6 +21,7 @@ html=s[:i]+json.dumps(st,ensure_ascii=False,separators=(',',':'))+s[j:]
 def rep(a,b,n=1):
     global html
     assert html.count(a)==n,(a,html.count(a));html=html.replace(a,b)
+rep('<script src="move.js"></script>','<script src="../move.js"></script>')  # переезд на skedy.org — общий файл в корне
 rep('<script src="config.js"></script>','<meta name="robots" content="noindex">')
 rep('<link rel="manifest" href="manifest.webmanifest">','')
 rep("<title>Skedy</title>","<title>Skedy · י״א / י״ב</title>")
