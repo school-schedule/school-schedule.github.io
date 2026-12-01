@@ -56,9 +56,12 @@
   if (o && o.d && ls) {
     for (var key in o.d) {
       if (!Object.prototype.hasOwnProperty.call(o.d, key) || !PRE.test(key) || SKIP.test(key) || typeof o.d[key] !== 'string') continue;
+      if (/^sched\.(streak|ach|opens)$/.test(key)) continue;
       try { if (ls.getItem(key) === null) ls.setItem(key, o.d[key]); } catch (e) {}
     }
   }
+  if (o && o.d) { var pj = function (k) { try { return JSON.parse(o.d[k] || 'null'); } catch (e) { return null; } };
+    skedyKeepMerge({ s: pj('sched.streak'), a: pj('sched.ach'), o: pj('sched.opens') }); }
   var hh = o && typeof o.h === 'string' && o.h ? '#' + o.h : '';
   try { history.replaceState(history.state, '', location.pathname + location.search + hh); } catch (e) { location.hash = hh; }
 })();
@@ -99,7 +102,17 @@ function moveScreen(url, d) {
     ((p && p.kids) || []).forEach(function (k) { if (k && k.code && !k.gone) codes.push({ c: k.code, n: k.name }); });
   } else if (!/\/(teacher|admin)\//.test(location.pathname)) {
     var me = j('sched.palMe'); if (me && me.code) codes.push({ c: me.code });
+    // огонёк и ачивки — на сервер к коду переноса (POST /pal/keep, 14 дней): у новой иконки iPhone своя память;
+    // отправляем при показе экрана — к тому времени config.js уже загружен
+    var keep = ios && me && me.code && j('sched.device');
   }
+  var sendKeep = function () {
+    var api = window.SCHEDULE_API, dev = j('sched.device');
+    if (keep && api) try {
+      fetch(api + '/pal/keep', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: dev, x: { s: j('sched.streak') || undefined, a: j('sched.ach') || undefined, o: j('sched.opens') || undefined } }) }).catch(function () {});
+    } catch (x) {}
+  };
   var css = '#skmove{position:fixed;inset:0;z-index:2147483000;background:#171717;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:auto;' +
     'padding:calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center}' +
     '#skmove .in{max-width:420px;width:100%}#skmove .lg{display:block;width:72px;height:72px;border-radius:18px;margin:0 auto 20px}#skmove h1{font-size:26px;margin:0 0 10px;text-align:center}' +
@@ -118,6 +131,35 @@ function moveScreen(url, d) {
     var el = document.createElement('div'); el.id = 'skmove'; el.dir = lang === 'he' ? 'rtl' : 'ltr'; el.lang = lang; el.innerHTML = h;
     el.querySelector('.later').onclick = function () { try { localStorage.setItem('skedyMove.later', String(Date.now())); } catch (x) {} el.parentNode.removeChild(el); };
     document.body.appendChild(el);
+    sendKeep();
   };
   if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+}
+
+/* Огонёк, ачивки и дни для итогов месяца с прежнего адреса: не затирают, а складываются с тем, что уже есть
+ * (огонёк — более длинный, ачивки — все, с более ранней датой, месяц — больше дней). x = {s, a, o}. */
+function skedyKeepMerge(x) {
+  try {
+    if (!x) return;
+    var g = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    var put = function (k, v) { localStorage.setItem(k, JSON.stringify(v)); };
+    var s = x.s, cur = g('sched.streak');
+    if (s && s.last && s.n) {
+      if (!cur || !cur.n || s.n > cur.n || (s.n === cur.n && s.last > cur.last)) put('sched.streak', { last: s.last, n: s.n, best: Math.max(s.best || 0, (cur && cur.best) || 0) });
+      else if ((s.best || 0) > (cur.best || 0)) { cur.best = s.best; put('sched.streak', cur); }
+    }
+    if (x.a && typeof x.a === 'object') {
+      var a = g('sched.ach') || {}, ch = false;
+      for (var k in x.a) if (Object.prototype.hasOwnProperty.call(x.a, k) && (!a[k] || x.a[k] < a[k])) { a[k] = x.a[k]; ch = true; }
+      if (ch) put('sched.ach', a);
+    }
+    if (x.o && typeof x.o === 'object') {
+      var op = g('sched.opens') || {}, oc = false;
+      for (var m in x.o) if (Object.prototype.hasOwnProperty.call(x.o, m) && x.o[m]) {
+        var p = op[m] || { d: 0, b: 0 };
+        if ((x.o[m].d || 0) > p.d || (x.o[m].b || 0) > p.b) { op[m] = { d: Math.max(p.d, x.o[m].d || 0), b: Math.max(p.b, x.o[m].b || 0) }; oc = true; }
+      }
+      if (oc) put('sched.opens', op);
+    }
+  } catch (e) {}
 }
