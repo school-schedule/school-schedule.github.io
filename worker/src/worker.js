@@ -146,6 +146,7 @@ export default {
       if ((["/ping", "/stats", "/report", "/reports", "/reports/delete", "/pal", "/crowd"].includes(path) || path.startsWith("/pal/")) && !env.STATS) return json({ error: "no_stats_binding" }, 500);
       if (path === "/pal" && req.method === "POST") return await palSave(req, env);
       if (path === "/pal/delete" && req.method === "POST") return await palDelete(req, env);
+      if (path === "/pal/keep" && req.method === "POST") return await palKeep(req, env);
       if (path === "/pal/link" && req.method === "POST") return await palLink(req, env);
       if (path === "/pal/inbox" && req.method === "POST") return await palInbox(req, env);
       if (path === "/pal/unlink" && req.method === "POST") return await palUnlink(req, env);
@@ -1239,6 +1240,40 @@ async function palSave(req, env) {
   if (!/^c\d{1,2}$/.test(b.classId || "")) return json({ error: "bad_class" }, 400);
   return json(await statsObj(env).palSave(b.id, b.classId, cleanGroups(b.groups), new Date().toISOString()));
 }
+// Переезд на skedy.org: на iPhone у новой иконки своя память. Старое приложение (экран «Skedy переехал»)
+// кладёт к своему коду огонёк, ачивки и дни для итогов месяца (без имён), новое берёт их вместе с классом
+// по тому же коду (GET /pal/КОД → keep) — 14 дней (PAL_KEEP_DAYS), потом не отдаётся и стирается.
+const PAL_KEEP_DAYS = 14;
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isN = (v) => Number.isInteger(v) && v >= 0 && v <= 100000;
+function cleanKeep(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const o = {};
+  if (x.s && typeof x.s === "object" && isDay(x.s.last) && isN(x.s.n) && isN(x.s.best)) o.s = { last: x.s.last, n: x.s.n, best: x.s.best };
+  if (x.a && typeof x.a === "object" && !Array.isArray(x.a)) {
+    const a = {};
+    for (const [k, v] of Object.entries(x.a).slice(0, 40)) if (/^[a-z0-9]{1,16}$/.test(k) && isDay(v)) a[k] = v;
+    if (Object.keys(a).length) o.a = a;
+  }
+  if (x.o && typeof x.o === "object" && !Array.isArray(x.o)) {
+    const m = {};
+    for (const [k, v] of Object.entries(x.o).slice(-24)) if (/^\d{4}-\d{2}$/.test(k) && v && isN(v.d) && isN(v.b)) m[k] = { d: v.d, b: v.b };
+    if (Object.keys(m).length) o.o = m;
+  }
+  return Object.keys(o).length ? o : null;
+}
+async function palKeep(req, env) {
+  let lim;
+  try { lim = await limiter(env, "pal", req).hit(PAL_MAX, PAL_WINDOW_SEC); }
+  catch (e) { return json({ error: "try_later" }, 503); }
+  if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
+  const x = cleanKeep(b.x);
+  if (!x) return json({ error: "bad_data" }, 400);
+  const ok = await statsObj(env).palKeep(b.id, JSON.stringify(x), new Date().toISOString());
+  return ok ? json({ ok: true }) : json({ error: "not_found" }, 404);
+}
 async function palGet(req, env, code) {
   code = String(code || "");
   if (!/^[1-9]\d{2}$/.test(code)) return json({ error: "bad_code" }, 400);
@@ -1373,6 +1408,10 @@ export class Stats extends DurableObject {
     // группы устройства (для «кто сейчас свободен»); у старой таблицы колонки ещё нет
     const cols = this.sql.exec("PRAGMA table_info(devices)").toArray().map((c) => c.name);
     if (!cols.includes("grp")) this.sql.exec("ALTER TABLE devices ADD COLUMN grp TEXT NOT NULL DEFAULT ''");
+    // огонёк и ачивки для переезда на skedy.org (POST /pal/keep), keep_at — когда положили
+    const pcols = this.sql.exec("PRAGMA table_info(pals)").toArray().map((c) => c.name);
+    if (!pcols.includes("keep")) this.sql.exec("ALTER TABLE pals ADD COLUMN keep TEXT");
+    if (!pcols.includes("keep_at")) this.sql.exec("ALTER TABLE pals ADD COLUMN keep_at TEXT");
   }
   palSave(dev, cls, grp, at) {
     const old = this.sql.exec("SELECT code FROM pals WHERE dev = ?", dev).toArray()[0];
@@ -1480,9 +1519,18 @@ export class Stats extends DurableObject {
     else this.sql.exec("DELETE FROM pmb WHERE mid = ? AND at = ?", mid, at);
     return true;
   }
+  palKeep(dev, keep, at) {
+    return this.sql.exec("UPDATE pals SET keep = ?, keep_at = ? WHERE dev = ?", keep, at, dev).rowsWritten > 0;
+  }
   palGet(code) {
-    const r = this.sql.exec("SELECT cls, grp FROM pals WHERE code = ?", code).toArray()[0];
-    return r ? { classId: r.cls, groups: r.grp ? r.grp.split(",") : [] } : null;
+    const r = this.sql.exec("SELECT cls, grp, keep, keep_at FROM pals WHERE code = ?", code).toArray()[0];
+    if (!r) return null;
+    const o = { classId: r.cls, groups: r.grp ? r.grp.split(",") : [] };
+    if (r.keep && r.keep_at) {
+      if (Date.now() - Date.parse(r.keep_at) < PAL_KEEP_DAYS * 864e5) { try { o.keep = JSON.parse(r.keep); } catch (e) {} }
+      else this.sql.exec("UPDATE pals SET keep = NULL, keep_at = NULL WHERE code = ?", code);
+    }
+    return o;
   }
   // чат: threads — переписки (ue/uu — непрочитанные у редактора/ученика), msgs — сообщения
   chatInit() {
