@@ -1508,8 +1508,10 @@ function footer(showChange){
     if(window.SkedyMap)h+=row('map','🗺️',t('mapBtn'));
     h+=row('privacy','🔒',t('privacy'));
     h+='</div>';
-    // иконка на iPhone: вернуть данные из Safari (код друга, друзья, огонёк), если переехали только по коду
-    if(isStandalone()&&platform()==='ios'&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'sched');
+    // иконка на iPhone: вернуть данные из Safari (код друга, друзья, огонёк), если переехали только по коду;
+    // огонёк уже 2+ дня — приложением давно пользуются, кнопка не нужна
+    var skn=streak();
+    if(isStandalone()&&platform()==='ios'&&window.skedyMvHtml&&!(skn&&skn.n>=2))h+=skedyMvHtml('paste',prefs.lang,'sched');
     // приложения для учителей и родителей и вход редактора — мелкими ссылками внизу, не строками списка
     h+='<div class="mlinks"><button data-act="teacherApp">Skedy Teachers</button><button data-act="parentApp">Skedy Parents</button><button data-act="editorLogin">'+esc(t('editorLogin'))+'</button></div>';
     if(STATE.updatedAt)h+='<div>'+esc(t('updated'))+': '+esc(fmtStamp(STATE.updatedAt))+'</div>';
