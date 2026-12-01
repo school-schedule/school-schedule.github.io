@@ -5,7 +5,7 @@
 name: Deploy Site
 on:
   push:
-    branches: [main, claude/great-rubin-10uxml]
+    branches: [main]
     paths-ignore: ['worker/**', 'CLAUDE.md']
   workflow_dispatch:
 concurrency: site-deploy
