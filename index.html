@@ -1542,9 +1542,10 @@ function renderInstall(){
 function instBarOn(){var x=sGet('localStorage','sched.instBar');return !isStandalone()&&platform()!=='desktop'&&!(typeof x==='string'&&x>addDays(todayISO(),-3));}
 // код переноса (= код друга: класс и группы на сервере) — на iPhone у иконки «Домой» своя память
 function codeCard(){if(platform()!=='ios'||isStandalone()||!API||!prefsValid())return '';var pc=palMe().code;
-  if(!pc){palSync();return '';}
+  var cp=window.skedyMvHtml?skedyMvHtml('copy',prefs.lang,'sched'):'';
+  if(!pc){palSync();return cp;}
   keepSync();
-  return '<div class="gacode"><span>'+esc(t('gaCode'))+' <b dir="ltr">'+esc(pc)+'</b></span><small>'+esc(t('gaCodeHint'))+'</small></div>';}
+  return '<div class="gacode"><span>'+esc(t('gaCode'))+' <b dir="ltr">'+esc(pc)+'</b></span><small>'+esc(t('gaCodeHint'))+'</small></div>'+cp;}
 // iPhone в браузере и старая иконка «Домой» (school-schedule.github.io, даже если экран «Skedy переехал» отложили):
 // огонёк, ачивки и дни итогов месяца — к коду переноса (POST /pal/keep, сервер хранит 14 дней), раз в день;
 // новое приложение на экране «Домой» получит их вместе с классом, когда введут код (welcomeCode)
@@ -2163,7 +2164,7 @@ function renderWelcome(){
   // классы сразу на экране: нажал свой — и к выбору групп
   if(grid){h+='<div class="grid4 wgrid">';cl.forEach(function(c){h+='<button class="choice" dir="rtl" data-act="welcomeClass" data-id="'+esc(c.id)+'">'+esc(nm(c))+'</button>';});h+='</div>';}
   else h+='<button class="primary wbig" data-act="welcomeGo">'+esc(t('chooseClassBtn'))+'</button>';
-  if(isStandalone()&&API)h+='<div class="wcode"><label for="wCode">'+esc(t('wCodeQ'))+'</label><div class="row"><input class="input code6" id="wCode" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" placeholder="427" value="'+esc(ui.wcode||'')+'"><button class="primary" data-act="welcomeCode"'+(ui.wcodeBusy?' disabled':'')+'>'+esc(t('next'))+'</button></div></div>';
+  if(isStandalone()&&API)h+='<div class="wcode"><label for="wCode">'+esc(t('wCodeQ'))+'</label><div class="row"><input class="input code6" id="wCode" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" placeholder="427" value="'+esc(ui.wcode||'')+'"><button class="primary" data-act="welcomeCode"'+(ui.wcodeBusy?' disabled':'')+'>'+esc(t('next'))+'</button></div>'+(platform()==='ios'&&window.skedyMvHtml?skedyMvHtml('paste',prefs.lang,'sched'):'')+'</div>';
   h+='<div class="wlinks">';
   if(!isStandalone())h+='<button class="link" data-act="install">📲 '+esc(t('install'))+'</button>';
   return h+'<button class="link" data-act="teacherApp">👩‍🏫 '+esc(t('teacherApp'))+'</button><button class="link" data-act="editorLogin">'+esc(t('editorLogin'))+'</button><button class="link" data-act="privacy">'+esc(t('privacy'))+'</button></div></div>';

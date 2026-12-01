@@ -120,10 +120,11 @@ function moveScreen(url, d) {
     '#skmove .go{display:block;background:#C6FF00;color:#171717;text-decoration:none;font-weight:700;font-size:17px;text-align:center;border-radius:14px;padding:15px;margin:8px 0 20px}' +
     '#skmove .box{background:#242424;border-radius:14px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.45}' +
     '#skmove .c{font-size:13px;color:#9a9a9a;margin-bottom:4px}#skmove .cv{font-size:24px;font-weight:700;color:#C6FF00;letter-spacing:2px}#skmove .nm{font-size:16px;font-weight:400;color:#bdbdbd;letter-spacing:0;margin-inline-start:8px}' +
-    '#skmove .later{display:block;width:100%;background:none;border:0;color:#9a9a9a;font:inherit;font-size:16px;padding:14px;margin-top:4px;min-height:44px}';
+    '#skmove .skmv{background:#242424;color:#C6FF00;border:0;border-radius:14px;font:inherit;font-weight:600;font-size:16px;min-height:48px;margin:0 0 12px}#skmove .later{display:block;width:100%;background:none;border:0;color:#9a9a9a;font:inherit;font-size:16px;padding:14px;margin-top:4px;min-height:44px}';
   var h = '<style>' + css + '</style><div class="in"><img class="lg" alt="Skedy" src="' + icon + '"><h1>' + e(T.t) + '</h1><p>' + e(T.b) + '</p>' +
     '<a class="go" href="' + e(url) + '" target="_blank" rel="noopener">' + e(T.go) + '</a>' +
     '<div class="box">' + e(ios ? T.ios + (codes.length ? T.iosC : '.') : T.and) + '</div>' +
+    (ios ? skedyMvHtml('copy', lang, /\/teacher\//.test(location.pathname) ? 'skedyT' : /\/parents\//.test(location.pathname) ? 'skedyPa' : 'sched') : '') +
     (ios && codes.length ? '<div class="box"><div class="c">' + e(label) + '</div>' + codes.map(function (c) { return '<div class="cv"><bdi>' + e(c.c) + '</bdi>' + (c.n ? ' <bdi class="nm">' + e(c.n) + '</bdi>' : '') + '</div>'; }).join('') + '</div>' : '') +
     '<div class="box">' + e(T.del) + '</div><button class="later" type="button">' + e(T.later) + '</button></div>';
   var show = function () {
@@ -163,3 +164,62 @@ function skedyKeepMerge(x) {
     }
   } catch (e) {}
 }
+
+/* Перенос в приложение на экране «Домой» через буфер обмена (iPhone: у иконки своя память, а буфер общий с Safari).
+ * Данные не уходят из телефона — поэтому так переносится всё: у родителей дети, имена и секрет устройства (записи
+ * на встречи, ответы), у учителя личная ссылка, у учеников язык, друзья, огонёк. Строка «SKEDY1:…» (base64 JSON).
+ * skedyMvHtml('copy'|'paste', lang, app) — кнопка; app — 'sched' | 'skedyT' | 'skedyPa' (чью память копировать).
+ * Нажатие ловит общий обработчик ниже (data-skmv), приложения ничего не обрабатывают сами. */
+try { var skmvCss = document.createElement('style'); skmvCss.textContent = '.skmv{display:block;width:100%;margin-top:10px;white-space:normal;line-height:1.3;padding:10px 16px}.skmv.done{color:#C6FF00}';
+  (document.head || document.documentElement).appendChild(skmvCss); } catch (e) {}
+var SKMV_SKIP = /^(sched\.(data|ttch|push|pushsig|code|editor|keepDay)|skedyT\.(data|ttch|tmsg|tt|rooms|who|class|cindex|subj|push|pushsig)|skedyPa\.(data|ttch|push|pushsig)|skedyA\.code)$/;
+var SKMV_T = {
+  he: { copy: '📋 העתקת הנתונים לאפליקציה', copied: '✓ הועתק — עכשיו פותחים את Skedy ממסך הבית ולוחצים „הדבקת נתונים”', paste: '📋 הדבקת נתונים מספארי',
+    bad: 'לא נמצאו נתונים. בספארי לוחצים „העתקת הנתונים לאפליקציה” ואז חוזרים לכאן.', ask: 'הדביקו כאן את הנתונים שהועתקו בספארי:' },
+  en: { copy: '📋 Copy data for the app', copied: '✓ Copied — now open Skedy from the Home Screen and tap “Paste data”', paste: '📋 Paste data from Safari',
+    bad: 'No data found. In Safari tap “Copy data for the app”, then come back here.', ask: 'Paste the data you copied in Safari:' },
+  ru: { copy: '📋 Скопировать данные для приложения', copied: '✓ Скопировано — теперь открой Skedy с экрана «Домой» и нажми «Вставить данные»', paste: '📋 Вставить данные из Safari',
+    bad: 'Данные не найдены. В Safari нажми «Скопировать данные для приложения» и вернись сюда.', ask: 'Вставь сюда данные, скопированные в Safari:' }
+};
+function skedyMvHtml(kind, lang, app) {
+  var T = SKMV_T[lang] || SKMV_T.he;
+  return '<button type="button" class="secondary skmv" data-skmv="' + kind + '" data-app="' + (app || 'sched') + '" data-lang="' + (SKMV_T[lang] ? lang : 'he') + '">' + T[kind] + '</button>';
+}
+function skedyCopyOut(app) {
+  var d = {}, re = new RegExp('^(' + app + '|skedyMap)\\.');
+  for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (re.test(k) && !SKMV_SKIP.test(k)) d[k] = localStorage.getItem(k); }
+  return 'SKEDY1:' + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+function skedyPasteIn(text) {
+  var m = /SKEDY1:([A-Za-z0-9+\/=]+)/.exec(text || ''), d = null, n = 0;
+  if (m) try { d = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) {}
+  if (!d || typeof d !== 'object') return 0;
+  for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k) && typeof d[k] === 'string' &&
+    /^(sched|skedyT|skedyPa|skedyMap)\./.test(k) && !SKMV_SKIP.test(k)) { try { localStorage.setItem(k, d[k]); n++; } catch (e) {} }
+  return n;
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest('[data-skmv]') : null;
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  var T = SKMV_T[b.getAttribute('data-lang')] || SKMV_T.he, app = b.getAttribute('data-app') || 'sched';
+  if (b.getAttribute('data-skmv') === 'copy') {
+    var s = '';
+    try { s = skedyCopyOut(app); } catch (e) { return; }
+    var ok = function () { b.textContent = T.copied; b.classList.add('done'); };
+    var old = function () {
+      var ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, s.length);
+      try { if (document.execCommand('copy')) ok(); } catch (e) {} document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(ok, old); else old();
+    return;
+  }
+  var use = function (text) {
+    if (skedyPasteIn(text)) { location.reload(); return; }
+    alert(T.bad);
+  };
+  var ask = function () { var x = prompt(T.ask, ''); if (x) use(x); };
+  if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (x) { if (/SKEDY1:/.test(x || '')) use(x); else ask(); }, ask);
+  else ask();
+}, true);
