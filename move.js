@@ -91,6 +91,7 @@ function moveScreen(url, d) {
       code: 'Твой код переноса', kids: 'Коды детей', del: 'Потом удали старую иконку, чтобы уведомления не приходили по два раза.', later: 'Позже' }
   }[lang];
   var e = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var icon = /\/teacher\//.test(location.pathname) ? '/teacher/icon-192.png' : /\/parents\//.test(location.pathname) ? '/parents/icon-192.png' : '/icon-192.png';
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var codes = [], label = T.code;
   if (/\/parents\//.test(location.pathname)) {
@@ -101,14 +102,13 @@ function moveScreen(url, d) {
   }
   var css = '#skmove{position:fixed;inset:0;z-index:2147483000;background:#171717;color:#fff;font-family:Rubik,system-ui,sans-serif;overflow:auto;' +
     'padding:calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center}' +
-    '#skmove .in{max-width:420px;width:100%}#skmove .lg{width:64px;height:64px;border-radius:18px;background:#C6FF00;color:#171717;font-weight:800;font-size:26px;' +
-    'display:flex;align-items:center;justify-content:center;margin:0 auto 20px}#skmove h1{font-size:26px;margin:0 0 10px;text-align:center}' +
+    '#skmove .in{max-width:420px;width:100%}#skmove .lg{display:block;width:72px;height:72px;border-radius:18px;margin:0 auto 20px}#skmove h1{font-size:26px;margin:0 0 10px;text-align:center}' +
     '#skmove p{color:#bdbdbd;font-size:16px;line-height:1.45;margin:0 0 16px;text-align:center}' +
     '#skmove .go{display:block;background:#C6FF00;color:#171717;text-decoration:none;font-weight:700;font-size:17px;text-align:center;border-radius:14px;padding:15px;margin:8px 0 20px}' +
     '#skmove .box{background:#242424;border-radius:14px;padding:14px 16px;margin:0 0 12px;font-size:15px;line-height:1.45}' +
     '#skmove .c{font-size:13px;color:#9a9a9a;margin-bottom:4px}#skmove .cv{font-size:24px;font-weight:700;color:#C6FF00;letter-spacing:2px}#skmove .nm{font-size:16px;font-weight:400;color:#bdbdbd;letter-spacing:0;margin-inline-start:8px}' +
     '#skmove .later{display:block;width:100%;background:none;border:0;color:#9a9a9a;font:inherit;font-size:16px;padding:14px;margin-top:4px;min-height:44px}';
-  var h = '<style>' + css + '</style><div class="in"><div class="lg" dir="ltr">sk.</div><h1>' + e(T.t) + '</h1><p>' + e(T.b) + '</p>' +
+  var h = '<style>' + css + '</style><div class="in"><img class="lg" alt="Skedy" src="' + icon + '"><h1>' + e(T.t) + '</h1><p>' + e(T.b) + '</p>' +
     '<a class="go" href="' + e(url) + '" target="_blank" rel="noopener">' + e(T.go) + '</a>' +
     '<div class="box">' + e(ios ? T.ios + (codes.length ? T.iosC : '.') : T.and) + '</div>' +
     (ios && codes.length ? '<div class="box"><div class="c">' + e(label) + '</div>' + codes.map(function (c) { return '<div class="cv"><bdi>' + e(c.c) + '</bdi>' + (c.n ? ' <bdi class="nm">' + e(c.n) + '</bdi>' : '') + '</div>'; }).join('') + '</div>' : '') +
