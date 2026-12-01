@@ -84,14 +84,14 @@ function moveScreen(url, d) {
   var lang = p && /^(he|en|ru)$/.test(p.lang) ? p.lang : 'he';
   var T = {
     he: { t: 'Skedy עבר לכתובת חדשה', b: 'מעכשיו Skedy נמצא ב־skedy.org. האפליקציה הזו תפסיק להתעדכן בקרוב — כדאי להתקין את החדשה.', go: 'פתיחת skedy.org',
-      ios: 'בספארי: שיתוף ← „הוספה למסך הבית”. אחר כך פותחים את Skedy החדש', iosC: ' ומקלידים את הקוד.', and: 'בכרום: תפריט ⋮ ← „התקנת אפליקציה”.',
-      code: 'קוד ההעברה שלך', kids: 'הקודים של הילדים', del: 'אחר כך מוחקים את הסמל הישן — כדי שלא יגיעו שתי התראות.', later: 'אחר כך' },
+      ios: 'בספארי: שיתוף ← „הוספה למסך הבית”. אחר כך פותחים את Skedy החדש ולוחצים „הדבקת נתונים” – החברים, הקוד והרצף יישארו', iosC: '.', and: 'בכרום: תפריט ⋮ ← „התקנת אפליקציה”.',
+      code: 'לא הצליח? קוד ההעברה (רק כיתה וקבוצות)', kids: 'הקודים של הילדים', del: 'אחר כך מוחקים את הסמל הישן — כדי שלא יגיעו שתי התראות.', later: 'אחר כך' },
     en: { t: 'Skedy has moved', b: 'Skedy now lives at skedy.org. This app will stop updating soon — install the new one.', go: 'Open skedy.org',
-      ios: 'In Safari: Share → “Add to Home Screen”. Then open the new Skedy', iosC: ' and enter the code.', and: 'In Chrome: menu ⋮ → “Install app”.',
-      code: 'Your transfer code', kids: 'Your children’s codes', del: 'Then delete the old icon so notifications don’t come twice.', later: 'Later' },
+      ios: 'In Safari: Share → “Add to Home Screen”. Then open the new Skedy and tap “Paste data” — your friends, code and streak stay', iosC: '.', and: 'In Chrome: menu ⋮ → “Install app”.',
+      code: 'Didn’t work? Transfer code (class and groups only)', kids: 'Your children’s codes', del: 'Then delete the old icon so notifications don’t come twice.', later: 'Later' },
     ru: { t: 'Skedy переехал', b: 'Теперь Skedy живёт на skedy.org. Это приложение скоро перестанет обновляться — поставь новое.', go: 'Открыть skedy.org',
-      ios: 'В Safari: «Поделиться» → «На экран „Домой“». Потом открой новый Skedy', iosC: ' и введи код.', and: 'В Chrome: меню ⋮ → «Установить приложение».',
-      code: 'Твой код переноса', kids: 'Коды детей', del: 'Потом удали старую иконку, чтобы уведомления не приходили по два раза.', later: 'Позже' }
+      ios: 'В Safari: «Поделиться» → «На экран „Домой“». Потом открой новый Skedy и нажми «Вставить данные» — друзья, код и огонёк останутся', iosC: '.', and: 'В Chrome: меню ⋮ → «Установить приложение».',
+      code: 'Не получилось? Код переноса (только класс и группы)', kids: 'Коды детей', del: 'Потом удали старую иконку, чтобы уведомления не приходили по два раза.', later: 'Позже' }
   }[lang];
   var e = function (x) { return String(x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var icon = /\/teacher\//.test(location.pathname) ? '/teacher/icon-192.png' : /\/parents\//.test(location.pathname) ? '/parents/icon-192.png' : '/icon-192.png';
@@ -194,8 +194,14 @@ function skedyPasteIn(text) {
   var m = /SKEDY1:([A-Za-z0-9+\/=]+)/.exec(text || ''), d = null, n = 0;
   if (m) try { d = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) {}
   if (!d || typeof d !== 'object') return 0;
+  var pj = function (k) { try { return JSON.parse(d[k] || 'null'); } catch (e) { return null; } };
   for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k) && typeof d[k] === 'string' &&
-    /^(sched|skedyT|skedyPa|skedyMap)\./.test(k) && !SKMV_SKIP.test(k)) { try { localStorage.setItem(k, d[k]); n++; } catch (e) {} }
+    /^(sched|skedyT|skedyPa|skedyMap)\./.test(k) && !SKMV_SKIP.test(k)) {
+    n++;
+    if (/^sched\.(streak|ach|opens)$/.test(k)) continue; // огонёк и ачивки — не меньше, чем уже есть (ниже)
+    try { localStorage.setItem(k, d[k]); } catch (e) {}
+  }
+  skedyKeepMerge({ s: pj('sched.streak'), a: pj('sched.ach'), o: pj('sched.opens') });
   return n;
 }
 document.addEventListener('click', function (ev) {
