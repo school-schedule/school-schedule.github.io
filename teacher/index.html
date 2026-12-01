@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="../move.js"></script>
 <script src="../config.js"></script>
 <script src="../map.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -322,7 +323,7 @@ function upcomingTests(){var d=todayISO(),end=addDays(d,21),out=[];
 // light — только изменения (данные Skedy, /ttch, /tmsg): так раз в 5 минут, пока приложение на экране.
 // Расписание школы (/tt, ~сотни КБ) и файлы — при запуске и не чаще раза в 30 минут (бережём бесплатные лимиты Cloudflare).
 // анонимный счётчик: раз в день случайный номер устройства и «@t» (без имён) — POST /hi, только с нашего сайта
-function pingStats(){try{if(!API||location.hostname!=='school-schedule.github.io')return;var day=todayISO();if(localStorage.getItem('skedyT.ping')===day)return;
+function pingStats(){try{if(!API||!/^(school-schedule\.github\.io|(www\.)?skedy\.org)$/.test(location.hostname))return;var day=todayISO();if(localStorage.getItem('skedyT.ping')===day)return;
   var id=localStorage.getItem('skedyT.device');if(!/^[0-9a-f]{32}$/.test(id||'')){var a=new Uint8Array(16);crypto.getRandomValues(a);id=Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');localStorage.setItem('skedyT.device',id);}
   fetch(API+'/hi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,classId:'@t'})}).then(function(r){if(r.ok)localStorage.setItem('skedyT.ping',day);}).catch(function(){});}catch(e){}}
 function load(light){if(!light)pingStats();
@@ -423,7 +424,7 @@ function swReady(){return navigator.serviceWorker.register('../sw.js',{scope:'./
 function sendSub(sub,force){
   var sig=[sub.endpoint,normT(prefs.teacher),prefs.lang].join('|');if(!force&&sGet('skedyT.pushsig')===sig)return Promise.resolve();
   return fetch(API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub,teacher:prefs.teacher,lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyT.pushsig',sig);});
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('skedyT.pushsig',sig);if(window.skedyOldPushOff)skedyOldPushOff('skedyT',API);});
 }
 function enablePush(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ui.msg=t(isIOS()&&!standalone()?'pushNeedInstall':'pushUnsupported');render();return;}
