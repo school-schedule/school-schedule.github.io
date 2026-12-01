@@ -679,6 +679,7 @@ function renderMore(){
   h+='<button class="secondary" data-act="tab" data-id="holidays">🏖️ '+esc(t('holBtn'))+'</button>';
   if(window.SkedyMap)h+='<button class="secondary" data-act="map">🗺️ '+esc(t('mapBtn'))+'</button>';
   if(!standalone())h+='<div class="notice plain small"><b>'+esc(t('install'))+'</b><br>'+esc(t('installHint'))+'</div>'+(isIOS()&&window.skedyMvHtml?skedyMvHtml('copy',prefs.lang,'skedyPa'):'');
+  else if(isIOS()&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'skedyPa');
   h+='</div><p class="muted small" style="margin:14px 4px 0">'+esc(t('privNote'))+'</p>';
   h+='<div class="center" style="margin-top:10px"><a class="link" href="../">'+esc(t('studentApp'))+'</a></div>';
   return h+foot();

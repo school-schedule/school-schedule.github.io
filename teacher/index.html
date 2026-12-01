@@ -764,6 +764,7 @@ function renderMore(){
   if(window.SkedyMap)h+='<button class="secondary" data-act="map">🗺️ '+esc(t('mapBtn'))+'</button>';
   h+='<button class="secondary" data-act="change">'+esc(t('changeMe'))+'</button>';
   if(!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)&&navigator.standalone!==true)h+='<div class="notice plain small"><b>'+esc(t('install'))+'</b><br>'+esc(t('installHint'))+'</div>'+(isIOS()&&window.skedyMvHtml?skedyMvHtml('copy',prefs.lang,'skedyT'):'');
+  else if(isIOS()&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'skedyT');
   h+='</div><div class="center" style="margin-top:10px"><a class="link" href="../">'+esc(t('studentApp'))+'</a></div>';
   h+='<div class="center" style="margin-top:10px"><a class="link" href="../admin/">'+esc(t('adminApp'))+'</a></div>';
   return h+'<div class="foot">'+(STATE.updatedAt?esc(t('updated'))+': '+esc(fmtStamp(STATE.updatedAt))+'<br>':'')+esc(t('notOfficial'))+'</div>';
