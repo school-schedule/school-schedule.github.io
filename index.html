@@ -1410,7 +1410,7 @@ function filterTeachers(q){ui.tq=q;var nq=normQ(q),n=0;
   root.querySelectorAll('#tlist [data-key]').forEach(function(b){var ok=nq&&b.getAttribute('data-key').indexOf(nq)>=0&&n<8;b.hidden=!ok;if(ok)n++;});}
 function renderPalAdd(){
   var a=ui.palAdd,h='<h3>'+esc(t('addPal'))+'</h3>';
-  h+='<div class="field"><label for="pCode">'+esc(t('palCode'))+'</label><input class="input code6" id="pCode" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" value="'+esc(a.code||'')+'" placeholder="427"></div>';
+  h+='<div class="field"><label for="pCode">'+esc(t('palCode'))+'</label><input class="input code6" id="pCode" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" value="'+esc(a.code||'')+'" placeholder="123456"></div>';
   h+='<div class="field"><label for="pName">'+esc(t('palName'))+'</label><input class="input" id="pName" maxlength="24" autocomplete="off" dir="auto" value="'+esc(a.name||'')+'" placeholder="'+esc(t('palNamePh'))+'"></div>';
   h+='<div class="btns"><button class="secondary" data-act="closePalAdd">'+esc(t('close'))+'</button><button class="primary" data-act="palAddSave"'+(a.busy?' disabled':'')+'>'+esc(t('add'))+'</button></div>';
   return '<div class="overlay" data-act="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(t('addPal'))+'">'+h+'</div></div>';
@@ -1418,7 +1418,7 @@ function renderPalAdd(){
 function palAddSave(){
   var a=ui.palAdd;if(!a||a.busy)return;
   a.code=val('pCode').replace(/\D/g,'');a.name=val('pName').slice(0,24);
-  if(!/^[1-9]\d{2}$/.test(a.code)){toast(t('palNotFound'),true);return;}
+  if(!/^[1-9]\d{2}(\d{3})?$/.test(a.code)){toast(t('palNotFound'),true);return;}
   if(!a.name){toast(t('needName'),true);return;}
   if(a.code===palMe().code){toast(t('palSelf'),true);return;}
   if(pals().some(function(f){return f.code===a.code;})){toast(t('palExists'),true);return;}
@@ -1576,7 +1576,7 @@ function keepSync(){
 // берём класс и группы с сервера по коду и раскладываем по предметам
 function welcomeCode(){
   var el=document.getElementById('wCode'),c=el?el.value.trim():'';ui.wcode=c;
-  if(!/^[1-9]\d{2}$/.test(c)){toast(t('wCodeBad'),true);return;}
+  if(!/^[1-9]\d{2}(\d{3})?$/.test(c)){toast(t('wCodeBad'),true);return;}
   ui.wcodeBusy=true;render();
   palFetch(c).then(function(x){ui.wcodeBusy=false;
     if(x.s!==200||!x.j.classId||!byId(STATE.classes,x.j.classId)){toast(t('wCodeBad'),true);return;}
@@ -1613,19 +1613,19 @@ var PRIV={
  he:[
   ['','Skedy הוא פרויקט של תלמיד בשכבת י׳. אנחנו משתדלים לדעת עליכם כמה שפחות: בלי שמות, בלי טלפון, בלי מייל, בלי תמונות ובלי מיקום.'],
   ['מה נשמר רק בטלפון שלכם','הכיתה והקבוצות, השפה, רצף הימים, ההישגים והשמות שנתתם לחברים. אפשר למחוק את כל זה: מוחקים את האפליקציה או את נתוני האתר בדפדפן. גם המיקום – רק אם לחצתם „איפה אני?“ במפת בית הספר: הוא משמש רק לציור המסלול בטלפון ולא נשלח לשרת.'],
-  ['מה מגיע לשרת','מספר מכשיר אקראי (לא קשור לשם או לטלפון), הכיתה ומספרי הקבוצות – כדי לספור כמה משתמשים יש, ובשביל לשונית „חברים“ (קוד של 3 ספרות). לפי הקוד הזה חברים והורים (באפליקציה Skedy Parents) רואים את המערכת שלכם – רק כיתה וקבוצות.','אם הפעלתם התראות: כתובת למשלוח ההתראות (Apple או Google נותנים אותה), הכיתה והקבוצות – כדי לשלוח רק את השינויים שלכם.','הודעות בצ׳אט התמיכה והכיתה. קוראים אותן העורכים של Skedy. השיחה נמחקת 30 יום אחרי ההודעה האחרונה.','באייפון בדפדפן: הרצף וההישגים נשמרים ליד קוד ההעברה עד 14 יום, בלי שמות – כדי להעביר אותם לאפליקציה במסך הבית – ואז נמחקים.'],
+  ['מה מגיע לשרת','מספר מכשיר אקראי (לא קשור לשם או לטלפון), הכיתה ומספרי הקבוצות – כדי לספור כמה משתמשים יש, ובשביל לשונית „חברים“ (קוד של 6 ספרות; בקודים ישנים – 3). לפי הקוד הזה חברים והורים (באפליקציה Skedy Parents) רואים את המערכת שלכם – רק כיתה וקבוצות.','אם הפעלתם התראות: כתובת למשלוח ההתראות (Apple או Google נותנים אותה), הכיתה והקבוצות – כדי לשלוח רק את השינויים שלכם.','הודעות בצ׳אט התמיכה והכיתה. קוראים אותן העורכים של Skedy. השיחה נמחקת 30 יום אחרי ההודעה האחרונה.','באייפון בדפדפן: הרצף וההישגים נשמרים ליד קוד ההעברה עד 14 יום, בלי שמות – כדי להעביר אותם לאפליקציה במסך הבית – ואז נמחקים.'],
   ['שירותים חיצוניים','השרת עובד על Cloudflare. באתר יש סטטיסטיקת ביקורים אנונימית של Cloudflare, בלי עוגיות. כדי להגן מפני ניחוש קוד העורכים ומספאם, השרת זוכר את כתובת ה-IP עד שעה.','השינויים במערכת נלקחים מאתר שח״ף של בית הספר.'],
   ['שאלות ומחיקה','רוצים שנמחק את השיחה שלכם או יש שאלה? כתבו ב„תמיכה“.']],
  en:[
   ['','Skedy is a project by a 10th-grade student. We try to know as little about you as possible: no names, no phone number, no email, no photos and no location.'],
   ['What stays only on your phone','Your class and groups, language, streak, achievements and the names you gave your friends. To delete all of it, remove the app or clear the site data in your browser. Your location too – only if you tap “Where am I?” on the school map: it is used only to draw the route on your phone and is never sent to the server.'],
-  ['What the server gets','A random device number (not linked to your name or phone), your class and group numbers – to count how many people use the app, and for the “Friends” tab (a 3-digit code). With this code, friends and parents (in the Skedy Parents app) see your schedule – only the class and groups.','If you turn on alerts: a delivery address for them (issued by Apple or Google), your class and groups – so we only send your changes.','Support chat messages and your class. Skedy editors read them. A chat is deleted 30 days after the last message.','On an iPhone in the browser: your streak and achievements are kept next to your transfer code for up to 14 days, with no names – to move them into the Home Screen app – then deleted.'],
+  ['What the server gets','A random device number (not linked to your name or phone), your class and group numbers – to count how many people use the app, and for the “Friends” tab (a 6-digit code; older codes have 3). With this code, friends and parents (in the Skedy Parents app) see your schedule – only the class and groups.','If you turn on alerts: a delivery address for them (issued by Apple or Google), your class and groups – so we only send your changes.','Support chat messages and your class. Skedy editors read them. A chat is deleted 30 days after the last message.','On an iPhone in the browser: your streak and achievements are kept next to your transfer code for up to 14 days, with no names – to move them into the Home Screen app – then deleted.'],
   ['Other services','The server runs on Cloudflare. The site uses Cloudflare’s anonymous visit statistics, without cookies. To protect against guessing the editor code and against spam, the server keeps your IP address for up to an hour.','Schedule changes are taken from the school’s Shahaf site.'],
   ['Questions and deletion','Want us to delete your chat, or have a question? Write in “Support”.']],
  ru:[
   ['','Skedy — проект ученика параллели י׳. Мы стараемся знать о тебе как можно меньше: без имени, телефона, почты, фото и местоположения.'],
   ['Что хранится только в твоём телефоне','Класс и группы, язык, огонёк, ачивки и имена, которые ты дал друзьям. Всё это можно стереть: удали приложение или данные сайта в браузере. Геопозиция тоже — только если нажать «Где я?» на карте школы: она нужна лишь для маршрута в телефоне и на сервер не отправляется.'],
-  ['Что получает сервер','Случайный номер устройства (не связан с именем или телефоном), класс и номера групп — чтобы считать, сколько людей пользуются приложением, и для вкладки «Друзья» (код из 3 цифр). По этому коду друзья и родители (в приложении Skedy Parents) видят твоё расписание — только класс и группы.','Если включишь уведомления: адрес для их доставки (его выдаёт Apple или Google), класс и группы — чтобы присылать только твои изменения.','Сообщения в чате поддержки и класс. Их читают редакторы Skedy. Переписка удаляется через 30 дней после последнего сообщения.','На iPhone в браузере: огонёк и ачивки хранятся рядом с кодом переноса до 14 дней, без имён — чтобы перенести их в приложение на экране «Домой», — потом стираются.'],
+  ['Что получает сервер','Случайный номер устройства (не связан с именем или телефоном), класс и номера групп — чтобы считать, сколько людей пользуются приложением, и для вкладки «Друзья» (код из 6 цифр, у старых кодов — 3). По этому коду друзья и родители (в приложении Skedy Parents) видят твоё расписание — только класс и группы.','Если включишь уведомления: адрес для их доставки (его выдаёт Apple или Google), класс и группы — чтобы присылать только твои изменения.','Сообщения в чате поддержки и класс. Их читают редакторы Skedy. Переписка удаляется через 30 дней после последнего сообщения.','На iPhone в браузере: огонёк и ачивки хранятся рядом с кодом переноса до 14 дней, без имён — чтобы перенести их в приложение на экране «Домой», — потом стираются.'],
   ['Чужие сервисы','Сервер работает на Cloudflare. На сайте стоит анонимная статистика посещений Cloudflare без cookies. Чтобы защититься от подбора кода редактора и спама, сервер помнит IP-адрес до часа.','Изменения в расписании берутся с сайта שח״ף школы.'],
   ['Вопросы и удаление','Хочешь, чтобы мы удалили твою переписку, или есть вопрос? Напиши в «Поддержку».']]
 };
@@ -2182,7 +2182,7 @@ function renderWelcome(){
   // классы сразу на экране: нажал свой — и к выбору групп
   if(grid){h+='<div class="grid4 wgrid">';cl.forEach(function(c){h+='<button class="choice" dir="rtl" data-act="welcomeClass" data-id="'+esc(c.id)+'">'+esc(nm(c))+'</button>';});h+='</div>';}
   else h+='<button class="primary wbig" data-act="welcomeGo">'+esc(t('chooseClassBtn'))+'</button>';
-  if(isStandalone()&&API)h+='<div class="wcode">'+(platform()==='ios'&&window.skedyMvHtml?skedyMvHtml('paste',prefs.lang,'sched'):'')+'<label for="wCode" style="margin-top:14px">'+esc(t('wCodeQ'))+'</label><div class="row"><input class="input code6" id="wCode" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" placeholder="427" value="'+esc(ui.wcode||'')+'"><button class="primary" data-act="welcomeCode"'+(ui.wcodeBusy?' disabled':'')+'>'+esc(t('next'))+'</button></div></div>';
+  if(isStandalone()&&API)h+='<div class="wcode">'+(platform()==='ios'&&window.skedyMvHtml?skedyMvHtml('paste',prefs.lang,'sched'):'')+'<label for="wCode" style="margin-top:14px">'+esc(t('wCodeQ'))+'</label><div class="row"><input class="input code6" id="wCode" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" placeholder="123456" value="'+esc(ui.wcode||'')+'"><button class="primary" data-act="welcomeCode"'+(ui.wcodeBusy?' disabled':'')+'>'+esc(t('next'))+'</button></div></div>';
   h+='<div class="wlinks">';
   if(!isStandalone())h+='<button class="link" data-act="install">📲 '+esc(t('install'))+'</button>';
   return h+'<button class="link" data-act="teacherApp">👩‍🏫 '+esc(t('teacherApp'))+'</button><button class="link" data-act="editorLogin">'+esc(t('editorLogin'))+'</button><button class="link" data-act="privacy">'+esc(t('privacy'))+'</button></div></div>';
@@ -2367,7 +2367,7 @@ if(ed){ui.screen='editor';draft=clone(STATE);}
 else firstScreen();
 // ссылка от друга: #pal=КОД — открываем «Друзья» и форму добавления с этим кодом
 // (и когда приложение уже открыто — по событию hashchange)
-function palFromHash(){var m=/[#&]pal=([1-9]\d{2})(?!\d)/.exec(location.hash||'');if(!m||!prefsValid()||ui.screen==='editor'||ui.screen==='login')return false;
+function palFromHash(){var m=/[#&]pal=([1-9]\d{2}(?:\d{3})?)(?!\d)/.exec(location.hash||'');if(!m||!prefsValid()||ui.screen==='editor'||ui.screen==='login')return false;
   ui.screen='pals';ui.palView=null;ui.palAdd={code:m[1],name:''};palOpen();
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}return true;}
 if(prefsValid()){bumpStreak();keepSync();}
