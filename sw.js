@@ -3,7 +3,7 @@
 // открывается мгновенно даже на плохом Wi-Fi, а новая версия сайта видна со следующего открытия.
 // JSON-файлы (teacher/*.json): сначала из сети, без сети или если сеть молчит 4 с — из кэша.
 // Расписание само приложение хранит в localStorage, запросы к серверу (Worker) сюда не попадают.
-var CACHE = 'app-v15';
+var CACHE = 'app-v16';
 var SHELL = ['./', 'index.html', 'config.js', 'map.js', 'move.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'teacher/', 'teacher/index.html', 'teacher/manifest.webmanifest', 'teacher/icon-192.png', 'teacher/icon-512.png', 'teacher/apple-touch-icon.png', 'teacher/rooms.json', 'teacher/teachers.json', 'teacher/subjects.json',
   'parents/', 'parents/index.html', 'parents/manifest.webmanifest', 'parents/icon-192.png', 'parents/icon-512.png', 'parents/apple-touch-icon.png']; // teacher/ — Skedy для учителей, parents/ — для родителей
@@ -21,12 +21,19 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+// skedy.org (Cloudflare) перебрасывает /index.html → / (а GitHub Pages — нет). Переброшенный ответ браузер не
+// принимает от service worker при открытии страницы («a redirected response was used…» → приложение не открывается),
+// поэтому такой ответ пересобираем в обычный — и в кэш, и на выдачу.
+function clean(r) {
+  if (!r || !r.redirected) return r;
+  return r.blob().then(function (b) { return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+}
 function fromCache(req) {
   return caches.match(req, { ignoreSearch: true }).then(function (r) {
     if (r) return r;
     if (req.mode === 'navigate') return caches.match('./').then(function (x) { return x || caches.match('index.html'); });
     return null;
-  }).then(function (r) { return r || Response.error(); });
+  }).then(clean).then(function (r) { return r || Response.error(); });
 }
 // сеть первой; если сеть молчит дольше 4 секунд (плохой Wi-Fi) — отдаём кэш
 function networkFirst(req) {
@@ -36,7 +43,7 @@ function networkFirst(req) {
     var timer = setTimeout(function () {
       caches.match(req, { ignoreSearch: true }).then(function (r) { if (r) finish(r); });
     }, 4000);
-    fetch(req).then(function (r) {
+    fetch(req).then(clean).then(function (r) {
       clearTimeout(timer);
       if (r && r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { return c.put(req, copy); }).catch(function () {}); }
       finish(r);
@@ -49,8 +56,8 @@ function networkFirst(req) {
 // страницы и файлы сайта: сразу из кэша (приложение открывается мгновенно даже на плохом Wi-Fi),
 // а свежая версия качается в фоне и будет при следующем открытии; кэша нет — из сети
 function staleWhileRevalidate(e, req) {
-  return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-    var net = fetch(req).then(function (r) {
+  return caches.match(req, { ignoreSearch: true }).then(clean).then(function (hit) {
+    var net = fetch(req).then(clean).then(function (r) {
       if (r && r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { return c.put(req, copy); }).catch(function () {}); }
       return r;
     });
