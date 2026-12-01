@@ -24,7 +24,7 @@ def rep(a,b,n=1):
 rep('<script src="config.js"></script>','<meta name="robots" content="noindex">')
 rep('<link rel="manifest" href="manifest.webmanifest">','')
 rep("<title>Skedy</title>","<title>Skedy · י״א / י״ב</title>")
-rep("if(location.hostname!=='school-schedule.github.io')return;","return;")  # без статистики посещений
+rep("if(!/^(school-schedule\\.github\\.io|(www\\.)?skedy\\.org)$/.test(location.hostname))return;","return;")  # без статистики посещений
 rep("location.href='teacher/'","location.href='../teacher/'")
 rep("location.href='parents/'","location.href='../parents/'")
 rep('<script src="map.js"></script>','<script src="../map.js"></script>')  # карта школы — общий файл в корне

@@ -485,7 +485,7 @@ function homeDay(){var d=todayISO(),k=kid();if(wday(d)>=5||!k)return schoolDay(d
 /* ---------- data from server ---------- */
 // light — только изменения (/data, /ttch); коды детей перепроверяются не чаще раза в 6 часов
 // анонимный счётчик: раз в день случайный номер устройства и «@p» (без имён) — POST /hi, только с нашего сайта
-function pingStats(){try{if(!API||location.hostname!=='school-schedule.github.io')return;var day=todayISO();if(localStorage.getItem('skedyPa.ping')===day)return;
+function pingStats(){try{if(!API||!/^(school-schedule\.github\.io|(www\.)?skedy\.org)$/.test(location.hostname))return;var day=todayISO();if(localStorage.getItem('skedyPa.ping')===day)return;
   var id=localStorage.getItem('skedyPa.device');if(!/^[0-9a-f]{32}$/.test(id||'')){var a=new Uint8Array(16);crypto.getRandomValues(a);id=Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');localStorage.setItem('skedyPa.device',id);}
   fetch(API+'/hi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,classId:'@p'})}).then(function(r){if(r.ok)localStorage.setItem('skedyPa.ping',day);}).catch(function(){});}catch(e){}}
 function load(light){if(!light)pingStats();

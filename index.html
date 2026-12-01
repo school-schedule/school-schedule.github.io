@@ -2054,7 +2054,7 @@ function pingStats(){
   try{
     if(!API||pingStats.busy||!prefsValid())return;
     // только с нашего сайта (или с локального wrangler dev при проверке)
-    if(location.hostname!=='school-schedule.github.io'&&!/^http:\/\/localhost/.test(API))return;
+    if(!/^(school-schedule\.github\.io|(www\.)?skedy\.org)$/.test(location.hostname)&&!/^http:\/\/localhost/.test(API))return;
     var day=todayISO()+'|'+prefs.classId+'|'+myGroupIds().sort().join(','),id;
     if(sGet('localStorage','sched.ping')===day||!(id=deviceId()))return;
     pingStats.busy=true;
@@ -2361,7 +2361,7 @@ render();
 })();
 // статистика посещений (Cloudflare Web Analytics, без cookies), только на нашем сайте
 (function(){
-  if(location.hostname!=='school-schedule.github.io')return;
+  if(!/^(school-schedule\.github\.io|(www\.)?skedy\.org)$/.test(location.hostname))return;
   // открыто с иконки на экране «Домой» → в статистике видно как /index.html
   try{if(isStandalone()&&!/\/index\.html$/.test(location.pathname))history.replaceState(history.state,'',location.pathname.replace(/\/?$/,'/')+'index.html'+location.hash);}catch(e){}
   var s=document.createElement('script');s.type='module';s.src='https://static.cloudflareinsights.com/beacon.min.js';
