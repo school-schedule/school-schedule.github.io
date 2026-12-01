@@ -24,7 +24,8 @@ def rep(a,b,n=1):
 rep('<script src="move.js"></script>','<script src="../move.js"></script>')  # переезд на skedy.org — общий файл в корне
 rep('<script src="config.js"></script>','<meta name="robots" content="noindex">')
 rep('<link rel="manifest" href="manifest.webmanifest">','')
-rep("<title>Skedy</title>","<title>Skedy · י״א / י״ב</title>")
+rep("<title>Skedy — מערכת שעות אישית לתלמידים</title>","<title>Skedy · י״א / י״ב</title>")
+rep('<link rel="canonical" href="https://skedy.org/">','')  # у пробника своего адреса в поиске нет (noindex)
 rep("if(!/^(school-schedule\\.github\\.io|(www\\.)?skedy\\.org)$/.test(location.hostname))return;","return;")  # без статистики посещений
 rep("location.href='teacher/'","location.href='../teacher/'")
 rep("location.href='parents/'","location.href='../parents/'")
