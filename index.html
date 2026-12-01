@@ -598,6 +598,8 @@ html[data-look="p2"] .toast{background:#0D0D0D;border:1px solid rgba(255,255,255
 .priv{max-width:560px;line-height:1.55;font-size:16px}
 .priv h3{font-size:18px;margin:22px 0 6px;color:#C6FF00}
 .priv p{margin:0 0 10px}
+.mlinks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:6px;max-width:340px}
+.mlinks button{background:none;border:none;color:inherit;opacity:.75;font:inherit;font-size:14px;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
 .notoff{max-width:340px;text-align:center;font-size:13px;opacity:.75}
 .priv .notoff{max-width:none;text-align:start;font-size:15px;opacity:1;padding:10px 14px;border-radius:14px;border:1px solid rgba(198,255,0,.35);background:#101010;margin-bottom:14px}
 .msg{max-width:82%;padding:9px 13px 7px;border-radius:18px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1502,15 +1504,14 @@ function footer(showChange){
     if(!isStandalone())h+=row('install','📲',t('install'));
     if(API)h+=row('report','💬',t('supportBtn'),ui.chatUnread?'<span class="cbadge">'+esc(ui.chatUnread)+'</span>':'');
     h+=row('resetMine','🎒',t(firstStep()?'changeGroups':'changeMine'));
-    h+=row('teacherApp','👩‍🏫',t('teacherApp'));
-    h+=row('parentApp','👪',t('parentApp'));
-    h+=row('editorLogin','🔑',t('editorLogin'));
     h+=row('holidays','🏖️',t('holBtn'));
     if(window.SkedyMap)h+=row('map','🗺️',t('mapBtn'));
     h+=row('privacy','🔒',t('privacy'));
     h+='</div>';
     // иконка на iPhone: вернуть данные из Safari (код друга, друзья, огонёк), если переехали только по коду
     if(isStandalone()&&platform()==='ios'&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'sched');
+    // приложения для учителей и родителей и вход редактора — мелкими ссылками внизу, не строками списка
+    h+='<div class="mlinks"><button data-act="teacherApp">Skedy Teachers</button><button data-act="parentApp">Skedy Parents</button><button data-act="editorLogin">'+esc(t('editorLogin'))+'</button></div>';
     if(STATE.updatedAt)h+='<div>'+esc(t('updated'))+': '+esc(fmtStamp(STATE.updatedAt))+'</div>';
     h+='<div class="notoff">'+esc(t('notOfficial'))+'</div>';
     return h+'</div>';
