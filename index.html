@@ -1545,10 +1545,11 @@ function codeCard(){if(platform()!=='ios'||isStandalone()||!API||!prefsValid())r
   if(!pc){palSync();return '';}
   keepSync();
   return '<div class="gacode"><span>'+esc(t('gaCode'))+' <b dir="ltr">'+esc(pc)+'</b></span><small>'+esc(t('gaCodeHint'))+'</small></div>';}
-// iPhone в браузере: огонёк, ачивки и дни итогов месяца — к коду переноса (POST /pal/keep, сервер хранит 14 дней),
-// раз в день; приложение на экране «Домой» получит их вместе с классом, когда введут код (welcomeCode)
+// iPhone в браузере и старая иконка «Домой» (school-schedule.github.io, даже если экран «Skedy переехал» отложили):
+// огонёк, ачивки и дни итогов месяца — к коду переноса (POST /pal/keep, сервер хранит 14 дней), раз в день;
+// новое приложение на экране «Домой» получит их вместе с классом, когда введут код (welcomeCode)
 function keepSync(){
-  try{if(!API||platform()!=='ios'||isStandalone()||!prefsValid())return;var me=palMe(),id=deviceId(),day=todayISO();
+  try{if(!API||platform()!=='ios'||(isStandalone()&&location.hostname!=='school-schedule.github.io')||!prefsValid())return;var me=palMe(),id=deviceId(),day=todayISO();
     if(!me.code||!id||sGet('localStorage','sched.keepDay')===day)return;
     fetch(API+'/pal/keep',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,x:{s:streak()||undefined,a:achGot(),o:sGet('localStorage','sched.opens')||undefined}})})
     .then(function(r){if(r.ok)sSet('localStorage','sched.keepDay',day);},function(){});}catch(e){}
