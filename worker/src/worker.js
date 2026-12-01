@@ -1159,7 +1159,7 @@ function icsFold(line) {
   return out.join("\r\n ");
 }
 async function calFeed(env, path, lang) {
-  const m = /^\/cal\/([1-9]\d{2})(?:\.ics)?$/.exec(path);
+  const m = /^\/cal\/([1-9]\d{2}(?:\d{2})?)(?:\.ics)?$/.exec(path);
   if (!m) return json({ error: "bad_code" }, 400);
   if (!env.STATS) return json({ error: "no_stats_binding" }, 500);
   const sel = await statsObj(env).palGet(m[1]);
@@ -1226,10 +1226,12 @@ function calResponse(st, sel, code, lang) {
 }
 
 /* ---------------- друзья ---------------- */
-// Код друга — случайное трёхзначное число (100–999), по нему можно узнать только класс и группы (без имени).
+// Код друга — случайное пятизначное число (10000–99999; у старых устройств — трёхзначное), по нему можно узнать только класс и группы (без имени).
 // Имя друга хранит у себя в телефоне тот, кто его добавил. Один код на устройство,
 // при смене групп код остаётся прежним, а данные обновляются.
 const PAL_MAX = 30, PAL_WINDOW_SEC = 3600, PALGET_MAX = 200;
+// новые коды — 5 цифр (10000–99999, 12.2026: трёхзначных было всего 900); старые трёхзначные работают дальше
+const PAL_CODE = /^[1-9]\d{2}(\d{2})?$/;
 async function palSave(req, env) {
   let lim;
   try { lim = await limiter(env, "pal", req).hit(PAL_MAX, PAL_WINDOW_SEC); }
@@ -1276,7 +1278,7 @@ async function palKeep(req, env) {
 }
 async function palGet(req, env, code) {
   code = String(code || "");
-  if (!/^[1-9]\d{2}$/.test(code)) return json({ error: "bad_code" }, 400);
+  if (!PAL_CODE.test(code)) return json({ error: "bad_code" }, 400);
   let lim;
   try { lim = await limiter(env, "palget", req).hit(PALGET_MAX, PAL_WINDOW_SEC); }
   catch (e) { return json({ error: "try_later" }, 503); }
@@ -1297,7 +1299,7 @@ async function palLink(req, env) {
   if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
-  if (!/^[1-9]\d{2}$/.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
+  if (!PAL_CODE.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
   return json(await statsObj(env).palLink(b.id, String(b.to), new Date().toISOString()));
 }
 // взаимное удаление: A убрал B из друзей — B при следующем открытии тоже уберёт A
@@ -1308,7 +1310,7 @@ async function palUnlink(req, env) {
   if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
-  if (!/^[1-9]\d{2}$/.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
+  if (!PAL_CODE.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
   return json(await statsObj(env).palUnlink(b.id, String(b.to), new Date().toISOString()));
 }
 async function palInbox(req, env) {
@@ -1420,7 +1422,7 @@ export class Stats extends DurableObject {
       return { code: old.code };
     }
     for (let i = 0; i < 40; i++) {
-      const code = String(100 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900));
+      const code = String(10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000));
       if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", code).toArray().length) continue;
       this.sql.exec("INSERT INTO pals (code, dev, cls, grp, at) VALUES (?, ?, ?, ?, ?)", code, dev, cls, grp, at);
       return { code };
