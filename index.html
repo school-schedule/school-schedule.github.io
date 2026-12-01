@@ -1506,14 +1506,13 @@ function footer(showChange){
     h+=row('resetMine','🎒',t(firstStep()?'changeGroups':'changeMine'));
     h+=row('holidays','🏖️',t('holBtn'));
     if(window.SkedyMap)h+=row('map','🗺️',t('mapBtn'));
-    h+=row('privacy','🔒',t('privacy'));
     h+='</div>';
     // иконка на iPhone: вернуть данные из Safari (код друга, друзья, огонёк), если переехали только по коду;
     // огонёк сейчас или когда-нибудь (рекорд best) был 2+ дня — приложением уже пользуются, кнопка не нужна
     var skn=streak();
     if(isStandalone()&&platform()==='ios'&&window.skedyMvHtml&&!(skn&&Math.max(skn.n,skn.best||0)>=2))h+=skedyMvHtml('paste',prefs.lang,'sched');
     // приложения для учителей и родителей и вход редактора — мелкими ссылками внизу, не строками списка
-    h+='<div class="mlinks"><button data-act="teacherApp">Skedy Teachers</button><button data-act="parentApp">Skedy Parents</button><button data-act="editorLogin">'+esc(t('editorLogin'))+'</button></div>';
+    h+='<div class="mlinks"><button data-act="teacherApp">Skedy Teachers</button><button data-act="parentApp">Skedy Parents</button><button data-act="editorLogin">'+esc(t('editorLogin'))+'</button><button data-act="privacy">'+esc(t('privacy'))+'</button></div>';
     if(STATE.updatedAt)h+='<div>'+esc(t('updated'))+': '+esc(fmtStamp(STATE.updatedAt))+'</div>';
     h+='<div class="notoff">'+esc(t('notOfficial'))+'</div>';
     return h+'</div>';
