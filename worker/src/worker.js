@@ -1849,6 +1849,7 @@ function applyMigrations(st) {
   if (!st.migrations.includes(MIGRATION7_ID)) { migration7(st); st.migrations.push(MIGRATION7_ID); changed = true; }
   if (!st.migrations.includes(MIGRATION8_ID)) { migration8(st); st.migrations.push(MIGRATION8_ID); changed = true; }
   if (!st.migrations.includes(MIGRATION9_ID)) { migration9(st); st.migrations.push(MIGRATION9_ID); changed = true; }
+  if (!st.migrations.includes(MIGRATION10_ID)) { migration10(st); st.migrations.push(MIGRATION10_ID); changed = true; }
   return changed;
 }
 function migration1(st) {
@@ -2000,6 +2001,163 @@ const MIGRATION9_ID = "eng-open-2026-10-28";
 function migration9(st) {
   const s = st.subjects.find((x) => x.id === "cat_eng");
   if (s) s.open = true;
+}
+
+// 10. Сверка с שחף 02.12.2026 (жалобы учеников в чате: электроника, сельхоз, музыка י׳7).
+// а) Группы «учитель + все его предметы» в אשכול א׳ и ב׳ делим на «учитель + предмет»: старая группа остаётся
+//    на первом предмете (id тот же), у новых — from: id старой. Приложение учеников само добавляет новые
+//    группы тем, у кого была старая (migratePrefs), — выбор не теряется, лишнее можно снять.
+// б) Недостающие группы и уроки (י׳1/י׳9 электроника, י׳7 классическая музыка, физика, הבעה ולשון).
+// в) Уроки, которые в שחף переехали, и кабинеты.
+const MIGRATION10_ID = "shahaf-audit-2026-12-02";
+function migration10(st) {
+  let n = st.lessons.reduce((m, l) => Math.max(m, +String(l.id).replace(/\D/g, "") || 0), 0);
+  const ALL = st.classes.map((c) => c.id);
+  const only = (nums) => ALL.filter((c) => !nums.map((x) => "c" + x).includes(c));
+  const sub = (he) => st.subjects.find((x) => x.he === he);
+  const ensureSubject = (he, en, ru) => {
+    let s = sub(he);
+    if (!s) { s = { id: "s_" + Math.random().toString(36).slice(2, 8), he, en, ru }; st.subjects.push(s); }
+    return s;
+  };
+  const grp = (id) => st.groups.find((g) => g.id === id);
+  const gLessons = (gid) => st.lessons.filter((l) => l.aud.type === "group" && l.aud.id === gid);
+  const add = (gid, d, p, s, teacher, room) => {
+    if (st.lessons.some((l) => l.aud.type === "group" && l.aud.id === gid && l.day === d && l.period === p)) return;
+    st.lessons.push({ id: "L" + ++n, day: d, period: p, subjectId: s.id, aud: { type: "group", id: gid }, teacher, room });
+  };
+  const newGroup = (id, subjectId, s, teacher, extra) => {
+    if (grp(id)) return grp(id);
+    const g = Object.assign({ id, subjectId, he: s.he, en: s.en, ru: s.ru, teacher }, extra || {});
+    st.groups.push(g);
+    return g;
+  };
+  // а) разделение по предметам
+  for (const g of st.groups.slice()) {
+    if (g.subjectId !== "cat_a" && g.subjectId !== "cat_b") continue;
+    const oldId = g.id;
+    const ls = gLessons(oldId);
+    const subs = [];
+    for (const l of ls) if (!subs.includes(l.subjectId)) subs.push(l.subjectId);
+    if (subs.length < 2) continue;
+    // первым остаётся предмет из начала старого названия
+    subs.sort((a, b) => {
+      const ia = g.he.indexOf((st.subjects.find((x) => x.id === a) || {}).he), ib = g.he.indexOf((st.subjects.find((x) => x.id === b) || {}).he);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    subs.forEach((sid, i) => {
+      const s = st.subjects.find((x) => x.id === sid) || {};
+      if (i === 0) { g.he = s.he || g.he; g.en = s.en || g.en; g.ru = s.ru || g.ru; return; }
+      const ng = newGroup(oldId + "_" + sid, "cat_b", s, g.teacher, Object.assign({ from: oldId }, g.classId ? { classId: g.classId } : {}, g.exceptClasses ? { exceptClasses: g.exceptClasses.slice() } : {}));
+      for (const l of ls) if (l.subjectId === sid) l.aud = { type: "group", id: ng.id };
+    });
+  }
+  // б) электроника י׳1 и י׳9
+  const C19 = { exceptClasses: only([1, 9]) };
+  const ds = ensureSubject("מערכות ספרתיות", "Digital systems", "Цифровые системы");
+  const cel = ensureSubject("מעבדה בהנדסת מחשבים", "Computer engineering lab", "Лаб. компьютерной инженерии");
+  const iee = ensureSubject("מבוא להנדסת אלקטרוניקה", "Intro to electronic engineering", "Введение в электронику");
+  newGroup("g_b_arad_ds", "cat_b", ds, "ארד אלי", C19);
+  for (const p of [6, 7]) add("g_b_arad_ds", 3, p, ds, "ארד אלי", "זית 3 י3");
+  newGroup("g_b_lahav_cel19", "cat_b", cel, "להב ניר", C19);
+  for (const p of [8, 9]) add("g_b_lahav_cel19", 3, p, cel, "להב ניר", "שקד 12 כיתת הקבצה");
+  newGroup("g_b_waiman_iee19", "cat_b", iee, "וימן דנה", C19);
+  for (const p of [9, 10, 11]) add("g_b_waiman_iee19", 4, p, iee, "וימן דנה", "ארז 5 אלקטרוניקה");
+  // классическая музыка י׳7
+  const C7 = { classId: "c7" };
+  const R7 = "בית רינה 10 הרכבים";
+  const music = [
+    ["g7_piano", "טרכטמן רון", ["סדנת פסנתרנים", "Piano workshop", "Мастерская пианистов"], [[2, 9], [2, 10], [2, 11]]],
+    ["g7_orch", "יוסופוב בנימין", ["תזמורת", "Orchestra", "Оркестр"], [[2, 9], [2, 10], [2, 11]]],
+    ["g7_choir", "פארן הדס", ["מקהלה קלאסית", "Classical choir", "Классический хор"], [[2, 9], [2, 10], [2, 11]]],
+    ["g7_guitar", "נהיר איתמר", ["סדנת גיטריסטים קלאסי", "Classical guitar workshop", "Мастерская классической гитары"], [[2, 9], [2, 10]]],
+    ["g7_solf", "פארן הדס", ["סולפז' ושירת מגמה", "Solfège and major singing", "Сольфеджио и пение"], [[3, 6]]],
+    ["g7_ens_lif", "ליפשיץ אילת", ["הרכב קלאסי", "Classical ensemble", "Классический ансамбль"], [[3, 9], [3, 10], [3, 11]]],
+    ["g7_ens_nahir", "נהיר איתמר", ["הרכב קלאסי", "Classical ensemble", "Классический ансамбль"], [[3, 9]]],
+    ["g7_ens_cohen", "כהן אייל איצקוביץ רותי", ["הרכב קלאסי", "Classical ensemble", "Классический ансамбль"], [[3, 10], [3, 11]]],
+    ["g7_ens_paran", "פארן הדס", ["הרכב קלאסי", "Classical ensemble", "Классический ансамбль"], [[3, 10]]],
+    ["g7_ens_reich", "רייחלין ליאה", ["הרכב קלאסי", "Classical ensemble", "Классический ансамбль"], [[3, 10], [3, 11]]],
+    ["g7_ear", "ליפשיץ אילת", ["פיתוח שמיעה", "Ear training", "Сольфеджио"], [[4, 9]]],
+    ["g7_theory", "ליפשיץ אילת", ["תורת המוזיקה", "Music theory", "Теория музыки"], [[4, 10], [4, 11]]],
+  ];
+  for (const [id, t, names, slots] of music) {
+    const s = ensureSubject(names[0], names[1], names[2]);
+    newGroup(id, "cat_b", s, t, C7);
+    for (const [d, p] of slots) add(id, d, p, s, t, R7);
+  }
+  // физика: новая группа אקסלרוד ליאור (вс 5–6); у ירון יואב больше нет урока в ср 11
+  const phys = ensureSubject("פיזיקה", "Physics", "Физика");
+  newGroup("g_b_axelrod", "cat_b", phys, "אקסלרוד ליאור");
+  for (const p of [5, 6]) add("g_b_axelrod", 0, p, phys, "אקסלרוד ליאור", "אלון 2 י8 שמע");
+  const drop = (pred) => {
+    const gone = new Set(st.lessons.filter(pred).map((l) => l.id));
+    st.lessons = st.lessons.filter((l) => !gone.has(l.id));
+    st.changes = st.changes.filter((c) => !gone.has(c.lessonId));
+  };
+  drop((l) => l.aud.type === "group" && l.teacher === "ירון יואב" && l.day === 3 && l.period === 11);
+  // הבעה ולשון: אהרון טל — группа י׳8, י׳9, י׳11, י׳12 (вт 9–10, чт 7); שגיא חני — вс 8, пн 3–4
+  const heb = ensureSubject("הבעה ולשון", "Hebrew language", "Иврит (язык и выражение)");
+  newGroup("g_b_aharon_heb", "cat_b", heb, "אהרון טל", { exceptClasses: only([8, 9, 11, 12]) });
+  for (const [d, p] of [[2, 9], [2, 10], [4, 7]]) add("g_b_aharon_heb", d, p, heb, "אהרון טל", "זית 2 י2");
+  const sagi = st.groups.find((g) => g.subjectId === "cat_b" && g.teacher === "שגיא חני");
+  if (sagi) {
+    drop((l) => l.aud.type === "group" && l.aud.id === sagi.id && ((l.day === 1 && (l.period === 9 || l.period === 10)) || (l.day === 2 && l.period === 10)));
+    add(sagi.id, 0, 8, heb, "שגיא חני", "זית 1 י1 שמע");
+    for (const p of [3, 4]) add(sagi.id, 1, p, heb, "שגיא חני", "אלון 1 י9");
+    sagi.exceptClasses = only([1, 2, 6, 7, 8, 10, 12]);
+  }
+  // в) переезды уроков
+  const move = (pred, d, p, room) => {
+    const l = st.lessons.find(pred);
+    if (!l || st.lessons.some((x) => x !== l && x.aud.type === l.aud.type && x.aud.id === l.aud.id && x.day === d && x.period === p)) return null;
+    return l;
+  };
+  // י׳6: история вс 11 → вт 5, литература вт 5 → вт 3, הבעה ולשון вт 3 → вс 11
+  const c6 = (t, d, p) => (x) => x.aud.type === "class" && x.aud.id === "c6" && x.teacher === t && x.day === d && x.period === p;
+  const hist = st.lessons.find(c6("בלו קאופר מיכל", 0, 11)), lit = st.lessons.find(c6("הלל דור", 2, 5)), hb6 = st.lessons.find(c6("אהרון טל", 2, 3));
+  if (hist && lit && hb6) {
+    hist.day = 2; hist.period = 5;
+    lit.day = 2; lit.period = 3;
+    hb6.day = 0; hb6.period = 11; hb6.room = "גפן 36 - דיפרנציאלי";
+  }
+  for (const l of st.lessons) if (l.aud.type === "class" && l.aud.id === "c6" && l.teacher === "אהרון טל" && l.day === 3 && (l.period === 4 || l.period === 5)) l.room = "גפן 36 - דיפרנציאלי";
+  // י׳11: литература вт 6 → вт 5
+  const lit11 = move((x) => x.aud.type === "class" && x.aud.id === "c11" && x.teacher === "שרמיסטר נועה" && x.day === 2 && x.period === 6, 2, 5);
+  if (lit11) lit11.period = 5;
+  // רפואה: чт 8 → чт 6
+  const med = move((x) => x.aud.type === "group" && x.teacher === "הוד סיון" && x.day === 4 && x.period === 8, 4, 6);
+  if (med) med.period = 6;
+  // математика שקולניק בוריס: чт 1 → чт 3, кабинет אלון 7 י10
+  const shk = st.groups.find((g) => g.subjectId === "cat_math" && g.teacher === "שקולניק בוריס");
+  if (shk) {
+    const m1 = move((x) => x.aud.type === "group" && x.aud.id === shk.id && x.day === 4 && x.period === 1, 4, 3);
+    if (m1) m1.period = 3;
+    for (const l of gLessons(shk.id)) l.room = "אלון 7 י10";
+  }
+  // кабинеты
+  const rooms = [
+    ["בכור עמית", [[0, 5], [0, 6], [0, 7], [4, 6], [4, 7]], "ארז 10 אלקטרוניקה קטנה"],
+    ["הרדי אלרוד עינת", [[4, 10], [4, 11]], "ארז 10 אלקטרוניקה קטנה"],
+    ["להב ניר", [[4, 8], [4, 9]], "ארז 10 אלקטרוניקה קטנה"],
+    ["גנות ירדן", [[1, 3], [1, 4]], "גפן 25 יא12"],
+    ["דהן אהד", [[3, 10], [3, 11]], "גפן 27 יא9"],
+    ["ליכט מאיר", [[0, 5], [0, 6], [1, 9], [1, 10]], "ארז 3 מחשבים"],
+    ["רובסון תמר", [[2, 9], [2, 10]], "זית 2 י2"],
+  ];
+  for (const [t, slots, room] of rooms)
+    for (const l of st.lessons)
+      if (l.aud.type === "group" && l.teacher === t && slots.some(([d, p]) => l.day === d && l.period === p)) l.room = room;
+  // ускоренная математика: в שחף «מבחן במתמטיקה למואץ» — группа גוכברג אילנה (י׳4, 5, 7, 9, 11)
+  const acc = st.groups.find((g) => g.subjectId === "cat_math" && g.teacher === "גוכברג אילנה");
+  if (acc) Object.assign(acc, { he: "5 יח״ל מואצת", en: "5 units, accelerated", ru: "5 единиц, ускоренная" });
+  // групп, которых больше нет в שחף, убираем: биология גרדי הדס и «ביולוגיה – למי שיש מגמה מדעית אחת» (להב מיה)
+  const goneGroups = new Set(st.groups.filter((g) => g.id === "g_bio_one" || (g.subjectId === "cat_a" && g.teacher === "גרדי הדס")).map((g) => g.id));
+  drop((l) => l.aud.type === "group" && goneGroups.has(l.aud.id));
+  st.groups = st.groups.filter((g) => !goneGroups.has(g.id));
+  // группы одного предмета держим рядом
+  const order = [];
+  for (const g of st.groups) if (!order.includes(g.subjectId)) order.push(g.subjectId);
+  st.groups = order.flatMap((sj) => st.groups.filter((g) => g.subjectId === sj));
 }
 
 const MIGRATION6_ID = "math-levels-2026-10-13";
