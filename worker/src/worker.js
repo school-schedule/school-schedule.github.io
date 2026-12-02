@@ -164,6 +164,7 @@ export default {
         const id = +b.id || 0;
         if (path === "/chats/open") return json(await statsObj(env).chatOpen(id));
         if (path === "/chats/delete") return json(await statsObj(env).chatDelete(id));
+        if (path === "/chats/translate") return await chatTranslate(req, env, b);
         if (path === "/chats/reply") {
           const text = String(b.text || "").trim().slice(0, 1000);
           if (!text) return json({ error: "too_short" }, 400);
@@ -952,6 +953,37 @@ async function aiAsk(req, env) {
 }
 
 // Workers AI: те же правила и инструменты в формате «chat completions»; ответ разбираем осторожно —
+// Перевод сообщений чата поддержки для редактора (Workers AI, бесплатно; текст не сохраняется).
+// POST /chats/translate {texts:[…], to:"he"|"en"|"ru"} → {out:[…]}; язык исходного текста угадываем по буквам.
+const TR_MODEL = "@cf/meta/m2m100-1.2b", TR_MAX = 300;
+function trLang(s) {
+  if (/[\u0590-\u05FF]/.test(s)) return "he";
+  if (/[\u0400-\u04FF]/.test(s)) return "ru";
+  if (/[\u0600-\u06FF]/.test(s)) return "ar";
+  return "en";
+}
+async function chatTranslate(req, env, b) {
+  if (!env.AI) return json({ error: "no_ai_key" }, 503);
+  const to = ["he", "en", "ru"].includes(b.to) ? b.to : "";
+  const texts = Array.isArray(b.texts) ? b.texts.slice(0, 40).map((x) => String(x || "").slice(0, 1000)) : [];
+  if (!to || !texts.length) return json({ error: "bad_data" }, 400);
+  let lim;
+  try { lim = await limiter(env, "tr", req).hit(TR_MAX, 3600); } catch (e) { return json({ error: "try_later" }, 503); }
+  if (!lim.ok) return json({ error: "limit", retryAfter: lim.retryAfter }, 429);
+  try {
+    const out = await Promise.all(texts.map(async (t) => {
+      const from = trLang(t);
+      if (!t.trim() || from === to) return t;
+      const r = await env.AI.run(TR_MODEL, { text: t, source_lang: from, target_lang: to });
+      return (r && r.translated_text) || t;
+    }));
+    return json({ out });
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    return json({ error: /neuron|4006|daily|quota|allocation/i.test(m) ? "ai_quota" : "ai_error" }, /neuron|4006|daily|quota|allocation/i.test(m) ? 429 : 502);
+  }
+}
+
 // вызовы бывают в choices[0].message.tool_calls (arguments — строка JSON) или в tool_calls (arguments — объект).
 async function aiWorkers(env, lists, userText) {
   const tools = AI_TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } }));
