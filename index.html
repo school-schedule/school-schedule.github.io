@@ -799,7 +799,16 @@ function keyAud(k){var i=k.indexOf(':');return {type:k.slice(0,i),id:k.slice(i+1
 // по математике и английскому можно выбрать «у меня нет этого предмета»
 function canSkip(s){return s&&!s.multi&&(s.id==='cat_math'||s.id==='cat_eng'||s.id==='cat_mt');}
 // «מדע וטכנולוגיה» стал отдельным шагом: переносим старый выбор, чтобы ученикам не пришлось выбирать всё заново
+// группа, разделённая по предметам (у новой from: id старой, Worker 02.12.2026): у кого была старая — добавляем
+// новые один раз (prefs.split — уже предложенные), снять можно в выборе групп
+function migrateSplit(){
+  var gs=prefs.groups,seen=prefs.split||[],ch=false;if(!gs)return;
+  STATE.groups.forEach(function(g){if(!g.from||seen.indexOf(g.id)>=0)return;seen.push(g.id);ch=true;
+    var v=gs[g.subjectId];if(Array.isArray(v)&&v.indexOf(g.from)>=0&&v.indexOf(g.id)<0&&groupFits(g,prefs.classId))v.push(g.id);});
+  if(ch){prefs.split=seen;sSet('localStorage','sched.prefs',prefs);}
+}
 function migratePrefs(){
+  migrateSplit();
   var gs=prefs.groups;if(!gs||gs.cat_mt||!byId(STATE.subjects,'cat_mt')||!Array.isArray(gs.cat_b))return;
   // у кого был этот предмет — пусть сами выберут свой день (их спросят только этот шаг)
   if(gs.cat_b.indexOf('g51')>=0||gs.cat_b.indexOf('g42')>=0)return;
