@@ -2147,6 +2147,10 @@ function migration10(st) {
   for (const [t, slots, room] of rooms)
     for (const l of st.lessons)
       if (l.aud.type === "group" && l.teacher === t && slots.some(([d, p]) => l.day === d && l.period === p)) l.room = room;
+  // групп, которых больше нет в שחף, убираем: биология גרדי הדס и «ביולוגיה – למי שיש מגמה מדעית אחת» (להב מיה)
+  const goneGroups = new Set(st.groups.filter((g) => g.id === "g_bio_one" || (g.subjectId === "cat_a" && g.teacher === "גרדי הדס")).map((g) => g.id));
+  drop((l) => l.aud.type === "group" && goneGroups.has(l.aud.id));
+  st.groups = st.groups.filter((g) => !goneGroups.has(g.id));
   // группы одного предмета держим рядом
   const order = [];
   for (const g of st.groups) if (!order.includes(g.subjectId)) order.push(g.subjectId);
