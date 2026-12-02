@@ -2004,7 +2004,7 @@ function migration9(st) {
 }
 
 // 10. Сверка с שחף 02.12.2026 (жалобы учеников в чате: электроника, сельхоз, музыка י׳7).
-// а) Группы «учитель + все его предметы» в אשכול ב׳ делим на «учитель + предмет»: старая группа остаётся
+// а) Группы «учитель + все его предметы» в אשכול א׳ и ב׳ делим на «учитель + предмет»: старая группа остаётся
 //    на первом предмете (id тот же), у новых — from: id старой. Приложение учеников само добавляет новые
 //    группы тем, у кого была старая (migratePrefs), — выбор не теряется, лишнее можно снять.
 // б) Недостающие группы и уроки (י׳1/י׳9 электроника, י׳7 классическая музыка, физика, הבעה ולשון).
@@ -2033,9 +2033,9 @@ function migration10(st) {
     return g;
   };
   // а) разделение по предметам
-  for (const oldId of ["g44", "g52", "g54", "g55", "g63", "g64", "g65"]) {
-    const g = grp(oldId);
-    if (!g || g.subjectId !== "cat_b") continue;
+  for (const g of st.groups.slice()) {
+    if (g.subjectId !== "cat_a" && g.subjectId !== "cat_b") continue;
+    const oldId = g.id;
     const ls = gLessons(oldId);
     const subs = [];
     for (const l of ls) if (!subs.includes(l.subjectId)) subs.push(l.subjectId);
@@ -2147,6 +2147,9 @@ function migration10(st) {
   for (const [t, slots, room] of rooms)
     for (const l of st.lessons)
       if (l.aud.type === "group" && l.teacher === t && slots.some(([d, p]) => l.day === d && l.period === p)) l.room = room;
+  // ускоренная математика: в שחף «מבחן במתמטיקה למואץ» — группа גוכברג אילנה (י׳4, 5, 7, 9, 11)
+  const acc = st.groups.find((g) => g.subjectId === "cat_math" && g.teacher === "גוכברג אילנה");
+  if (acc) Object.assign(acc, { he: "5 יח״ל מואצת", en: "5 units, accelerated", ru: "5 единиц, ускоренная" });
   // групп, которых больше нет в שחף, убираем: биология גרדי הדס и «ביולוגיה – למי שיש מגמה מדעית אחת» (להב מיה)
   const goneGroups = new Set(st.groups.filter((g) => g.id === "g_bio_one" || (g.subjectId === "cat_a" && g.teacher === "גרדי הדס")).map((g) => g.id));
   drop((l) => l.aud.type === "group" && goneGroups.has(l.aud.id));
