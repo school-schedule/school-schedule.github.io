@@ -1882,6 +1882,7 @@ function applyMigrations(st) {
   if (!st.migrations.includes(MIGRATION8_ID)) { migration8(st); st.migrations.push(MIGRATION8_ID); changed = true; }
   if (!st.migrations.includes(MIGRATION9_ID)) { migration9(st); st.migrations.push(MIGRATION9_ID); changed = true; }
   if (!st.migrations.includes(MIGRATION10_ID)) { migration10(st); st.migrations.push(MIGRATION10_ID); changed = true; }
+  if (!st.migrations.includes(MIGRATION11_ID)) { migration11(st); st.migrations.push(MIGRATION11_ID); changed = true; }
   return changed;
 }
 function migration1(st) {
@@ -2041,6 +2042,48 @@ function migration9(st) {
 //    группы тем, у кого была старая (migratePrefs), — выбор не теряется, лишнее можно снять.
 // б) Недостающие группы и уроки (י׳1/י׳9 электроника, י׳7 классическая музыка, физика, הבעה ולשון).
 // в) Уроки, которые в שחף переехали, и кабинеты.
+// Электроника (אשכול ב׳): у одного учителя по одному предмету — разные группы в разные дни (в שחף все на все классы),
+// поэтому группа делится по дням; у всех групп электроники в названии день и уроки. Новые части — from (у кого была
+// старая, приложение добавит их) и rc: приложение один раз попросит проверить выбор этого אשכול.
+const MIGRATION11_ID = "elec-days-2026-12-03";
+const ELEC_SUBJ = ["מבוא להנדסת אלקטרוניקה", "מעבדת אלקטרוניקה", "מעבדה במערכות ספרתיות", "מערכות ספרתיות", "מעבדה בהנדסת מחשבים"];
+const DAY_NM = {
+  he: ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
+  ru: ["воскресенье", "понедельник", "вторник", "среда", "четверг"],
+};
+function dayLabel(lang, d, ps) {
+  ps = ps.slice().sort((a, b) => a - b);
+  const r = [];
+  for (const p of ps) { const last = r[r.length - 1]; if (last && last[1] === p - 1) last[1] = p; else r.push([p, p]); }
+  const txt = r.map(([a, b]) => (a === b ? String(a) : a + "–" + b)).join(", ");
+  const one = ps.length === 1;
+  const w = { he: one ? "שיעור" : "שיעורים", en: one ? "period" : "periods", ru: one ? "урок" : "уроки" }[lang];
+  return DAY_NM[lang][d] + ", " + w + " " + txt;
+}
+function migration11(st) {
+  const subj = (id) => st.subjects.find((x) => x.id === id) || {};
+  for (const g of st.groups.slice()) {
+    if (g.subjectId !== "cat_b") continue;
+    const ls = st.lessons.filter((l) => l.aud.type === "group" && l.aud.id === g.id);
+    if (!ls.length || !ls.every((l) => ELEC_SUBJ.includes(subj(l.subjectId).he))) continue;
+    const days = [...new Set(ls.map((l) => l.day))].sort((a, b) => a - b);
+    const base = { he: g.he, en: g.en, ru: g.ru };
+    days.forEach((d, i) => {
+      let part = g;
+      if (i > 0) {
+        part = Object.assign({ id: g.id + "_d" + d, subjectId: g.subjectId, teacher: g.teacher, from: g.id, rc: "b1" },
+          g.classId ? { classId: g.classId } : {}, g.exceptClasses ? { exceptClasses: g.exceptClasses.slice() } : {});
+        if (st.groups.some((x) => x.id === part.id)) return;
+        st.groups.push(part);
+        g.rc = "b1";
+      }
+      const ps = ls.filter((l) => l.day === d).map((l) => l.period);
+      for (const lang of ["he", "en", "ru"]) part[lang] = base[lang] + " · " + dayLabel(lang, d, ps);
+      if (i > 0) for (const l of ls) if (l.day === d) l.aud = { type: "group", id: part.id };
+    });
+  }
+}
 const MIGRATION10_ID = "shahaf-audit-2026-12-02";
 function migration10(st) {
   let n = st.lessons.reduce((m, l) => Math.max(m, +String(l.id).replace(/\D/g, "") || 0), 0);

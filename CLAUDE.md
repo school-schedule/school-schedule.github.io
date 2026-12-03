@@ -85,7 +85,7 @@
 ```
 periods  [{n, start, end}]                         время уроков, n = номер урока
 subjects [{id, he, en, ru, multi?, open?}]         предметы; с группами = «выбор» (cat_math, cat_eng, cat_b …); open — группы не делятся по классам
-groups   [{id, subjectId, he, en, ru, teacher?, classId?, exceptClasses?, from?}]  from — группа отделена от старой (миграция Worker): у кого была старая, приложение один раз добавляет новую (`migrateSplit`, `prefs.split`)
+groups   [{id, subjectId, he, en, ru, teacher?, classId?, exceptClasses?, from?}]  from — группа отделена от старой (миграция Worker): у кого была старая, приложение один раз добавляет новую (`migrateSplit`, `prefs.split`); rc — после разделения группы (`migration11`: электроника אשכול ב׳ по дням) ученик с выбором в этом предмете один раз видит лаймовую плашку «проверь группы» (`rcPending`), она открывает этот шаг выбора групп с подсказкой `rcHint`; ✕ или сохранение выбора — `prefs.rechk`
 classes  [{id, he, en, ru, letter, num}]           например י׳2: letter "י", num 2
 lessons  [{id, day 0–4 (вс–чт), period, subjectId, aud:{type:"class"|"group", id}, teacher, room}]
 changes  [{id, date "YYYY-MM-DD", lessonId, type:"cancel"|"room"|"test"|"exam", room?, note?}]
