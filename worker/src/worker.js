@@ -1577,19 +1577,21 @@ export class Stats extends DurableObject {
     from = this.palReal(from);
     if (!this.sql.exec("SELECT 1 FROM pals WHERE code = ?", from).toArray().length) return { error: "not_found" };
     if (from === to) return { ok: true, code: to };
-    if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", to).toArray().length) return { error: "taken" };
-    // возврат к своему прежнему коду (to — старый код этого же человека): можно, и временный код освобождается
-    const back = this.sql.exec("SELECT code FROM palalias WHERE old = ?", to).toArray()[0];
-    if (back && back.code !== from) return { error: "taken" };
+    // код у другого телефона — нельзя
+    if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", to).toArray().length) return { error: "taken", now: from };
+    // старый код (после прежней смены): свой — возвращаем, и временный код освобождается;
+    // чужой — редактор решил отдать его этому человеку, старая ссылка у друзей того человека перестаёт работать
+    const old = this.sql.exec("SELECT code FROM palalias WHERE old = ?", to).toArray()[0];
+    const back = old && old.code === from;
+    if (old) this.sql.exec("DELETE FROM palalias WHERE old = ?", to);
     this.sql.exec("UPDATE pals SET code = ? WHERE code = ?", to, from);
     for (const t of ["pallinks", "palunlinks"]) {
       this.sql.exec(`UPDATE OR REPLACE ${t} SET to_code = ? WHERE to_code = ?`, to, from);
       this.sql.exec(`UPDATE OR REPLACE ${t} SET from_code = ? WHERE from_code = ?`, to, from);
     }
-    if (back) this.sql.exec("DELETE FROM palalias WHERE old = ?", to);
     this.sql.exec("UPDATE palalias SET code = ? WHERE code = ?", to, from);
     if (!back) this.sql.exec("INSERT OR REPLACE INTO palalias (old, code) VALUES (?, ?)", from, to);
-    return { ok: true, code: to };
+    return { ok: true, code: to, was: from };
   }
   palGet(code) {
     code = this.palReal(code);
