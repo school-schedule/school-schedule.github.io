@@ -147,6 +147,7 @@ export default {
       if (path === "/pal" && req.method === "POST") return await palSave(req, env);
       if (path === "/pal/delete" && req.method === "POST") return await palDelete(req, env);
       if (path === "/pal/keep" && req.method === "POST") return await palKeep(req, env);
+      if (path === "/pal/rename" && req.method === "POST") return await palRename(req, env);
       if (path === "/pal/link" && req.method === "POST") return await palLink(req, env);
       if (path === "/pal/inbox" && req.method === "POST") return await palInbox(req, env);
       if (path === "/pal/unlink" && req.method === "POST") return await palUnlink(req, env);
@@ -1191,7 +1192,7 @@ function icsFold(line) {
   return out.join("\r\n ");
 }
 async function calFeed(env, path, lang) {
-  const m = /^\/cal\/([1-9]\d{2}(?:\d{2})?)(?:\.ics)?$/.exec(path);
+  const m = /^\/cal\/(\d{1,12})(?:\.ics)?$/.exec(path);
   if (!m) return json({ error: "bad_code" }, 400);
   if (!env.STATS) return json({ error: "no_stats_binding" }, 500);
   const sel = await statsObj(env).palGet(m[1]);
@@ -1263,7 +1264,17 @@ function calResponse(st, sel, code, lang) {
 // при смене групп код остаётся прежним, а данные обновляются.
 const PAL_MAX = 30, PAL_WINDOW_SEC = 3600, PALGET_MAX = 200;
 // новые коды — 5 цифр (10000–99999, 12.2026: трёхзначных было всего 900); старые трёхзначные работают дальше
-const PAL_CODE = /^[1-9]\d{2}(\d{2})?$/;
+// код друга: случайные — 5 цифр (у старых устройств 3), особые (POST /pal/rename, редактор) — любые цифры, до 12
+const PAL_CODE = /^\d{1,12}$/;
+// редактор меняет код друга одному человеку; старый код дальше ведёт на новый (таблица palalias)
+async function palRename(req, env) {
+  const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
+  if (auth.status !== 200) return json(auth.body, auth.status);
+  const b = await req.json().catch(() => ({}));
+  const from = String(b.from || ""), to = String(b.to || "");
+  if (!PAL_CODE.test(from) || !PAL_CODE.test(to)) return json({ error: "bad_code" }, 400);
+  return json(await statsObj(env).palRename(from, to));
+}
 async function palSave(req, env) {
   let lim;
   try { lim = await limiter(env, "pal", req).hit(PAL_MAX, PAL_WINDOW_SEC); }
@@ -1438,6 +1449,8 @@ export class Stats extends DurableObject {
     // кто кого добавил (ждёт, пока второй откроет приложение); строка удаляется после доставки
     this.sql.exec("CREATE TABLE IF NOT EXISTS pallinks (to_code TEXT NOT NULL, from_code TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (to_code, from_code)) WITHOUT ROWID");
     // кто кого удалил из друзей (второй тоже уберёт первого, когда откроет приложение); строка удаляется после доставки
+    // старый код → новый после смены кода редактором (POST /pal/rename)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS palalias (old TEXT PRIMARY KEY, code TEXT NOT NULL) WITHOUT ROWID");
     this.sql.exec("CREATE TABLE IF NOT EXISTS palunlinks (to_code TEXT NOT NULL, from_code TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (to_code, from_code)) WITHOUT ROWID");
     // группы устройства (для «кто сейчас свободен»); у старой таблицы колонки ещё нет
     const cols = this.sql.exec("PRAGMA table_info(devices)").toArray().map((c) => c.name);
@@ -1455,7 +1468,7 @@ export class Stats extends DurableObject {
     }
     for (let i = 0; i < 40; i++) {
       const code = String(10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000));
-      if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", code).toArray().length) continue;
+      if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", code).toArray().length || this.sql.exec("SELECT 1 FROM palalias WHERE old = ?", code).toArray().length) continue;
       this.sql.exec("INSERT INTO pals (code, dev, cls, grp, at) VALUES (?, ?, ?, ?, ?)", code, dev, cls, grp, at);
       return { code };
     }
@@ -1556,7 +1569,26 @@ export class Stats extends DurableObject {
   palKeep(dev, keep, at) {
     return this.sql.exec("UPDATE pals SET keep = ?, keep_at = ? WHERE dev = ?", keep, at, dev).rowsWritten > 0;
   }
+  palReal(code) {
+    const a = this.sql.exec("SELECT code FROM palalias WHERE old = ?", code).toArray()[0];
+    return a ? a.code : code;
+  }
+  palRename(from, to) {
+    from = this.palReal(from);
+    if (!this.sql.exec("SELECT 1 FROM pals WHERE code = ?", from).toArray().length) return { error: "not_found" };
+    if (from === to) return { ok: true, code: to };
+    if (this.sql.exec("SELECT 1 FROM pals WHERE code = ?", to).toArray().length || this.sql.exec("SELECT 1 FROM palalias WHERE old = ?", to).toArray().length) return { error: "taken" };
+    this.sql.exec("UPDATE pals SET code = ? WHERE code = ?", to, from);
+    for (const t of ["pallinks", "palunlinks"]) {
+      this.sql.exec(`UPDATE OR REPLACE ${t} SET to_code = ? WHERE to_code = ?`, to, from);
+      this.sql.exec(`UPDATE OR REPLACE ${t} SET from_code = ? WHERE from_code = ?`, to, from);
+    }
+    this.sql.exec("UPDATE palalias SET code = ? WHERE code = ?", to, from);
+    this.sql.exec("INSERT OR REPLACE INTO palalias (old, code) VALUES (?, ?)", from, to);
+    return { ok: true, code: to };
+  }
   palGet(code) {
+    code = this.palReal(code);
     const r = this.sql.exec("SELECT cls, grp, keep, keep_at FROM pals WHERE code = ?", code).toArray()[0];
     if (!r) return null;
     const o = { classId: r.cls, groups: r.grp ? r.grp.split(",") : [] };
@@ -1631,6 +1663,7 @@ export class Stats extends DurableObject {
   palLink(dev, to, at) {
     const me = this.sql.exec("SELECT code FROM pals WHERE dev = ?", dev).toArray()[0];
     if (!me) return { error: "no_code" };
+    to = this.palReal(to);
     if (me.code === to || !this.sql.exec("SELECT 1 FROM pals WHERE code = ?", to).toArray().length) return { ok: false };
     this.sql.exec("INSERT OR IGNORE INTO pallinks (to_code, from_code, at) VALUES (?, ?, ?)", to, me.code, at);
     this.sql.exec("DELETE FROM palunlinks WHERE to_code = ? AND from_code = ?", to, me.code); // снова добавил — прежнее удаление не нужно
@@ -1639,6 +1672,7 @@ export class Stats extends DurableObject {
   palUnlink(dev, to, at) {
     const me = this.sql.exec("SELECT code FROM pals WHERE dev = ?", dev).toArray()[0];
     if (!me) return { error: "no_code" };
+    to = this.palReal(to);
     if (me.code === to) return { ok: false };
     this.sql.exec("DELETE FROM pallinks WHERE to_code = ? AND from_code = ?", to, me.code); // недоставленное добавление больше не нужно
     this.sql.exec("INSERT OR REPLACE INTO palunlinks (to_code, from_code, at) VALUES (?, ?, ?)", to, me.code, at);
@@ -1652,7 +1686,9 @@ export class Stats extends DurableObject {
     this.sql.exec("DELETE FROM pallinks WHERE to_code = ?", me.code);
     const removed = this.sql.exec("SELECT from_code AS code FROM palunlinks WHERE to_code = ?", me.code).toArray().map((r) => r.code);
     this.sql.exec("DELETE FROM palunlinks WHERE to_code = ?", me.code);
-    return { list, removed };
+    // removed — и под старыми кодами, которые друг мог сохранить до смены кода
+    const olds = this.sql.exec("SELECT old, code FROM palalias").toArray().filter((a) => removed.includes(a.code)).map((a) => a.old);
+    return { code: me.code, list, removed: removed.concat(olds) };
   }
   palDelete(dev) {
     this.sql.exec("DELETE FROM pals WHERE dev = ?", dev);
