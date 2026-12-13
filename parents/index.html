@@ -524,7 +524,7 @@ function refreshKids(){if(!API)return;var now=Date.now();
       savePrefs();if(changed){syncPush();render();}});});}
 function addKid(){
   var code=ui.code.trim(),name=heName(ui.name).slice(0,40),me=heOk(prefs.me)?prefs.me:heName(ui.me);
-  if(!/^[1-9]\d{2}(\d{2})?$/.test(code)){ui.err=t('codeBad');render();return;}
+  if(!/^\d{1,12}$/.test(code)){ui.err=t('codeBad');render();return;}
   if(!heOk(name)||!heOk(me)){ui.err=t('heOnly');render();return;}
   if(prefs.kids.some(function(k){return k.code===code;})){ui.err=t('codeDup');render();return;}
   ui.busy=true;ui.err='';render();
@@ -582,7 +582,7 @@ function renderAdd(){
   else h+=top();
   if(first&&standalone()&&isIOS()&&window.skedyMvHtml)h+=skedyMvHtml('paste',prefs.lang,'skedyPa');
   h+='<h2>'+esc(t('addTitle'))+'</h2><p class="sub">'+esc(t('addSub'))+'</p>';
-  h+='<div class="stack"><input class="input code" id="kcode" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" dir="ltr" placeholder="'+esc(t('codePh'))+'" value="'+esc(ui.code)+'">'+
+  h+='<div class="stack"><input class="input code" id="kcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" dir="ltr" placeholder="'+esc(t('codePh'))+'" value="'+esc(ui.code)+'">'+
     (heOk(prefs.me)?'':'<input class="input" id="kme" type="text" maxlength="40" autocomplete="off" dir="rtl" lang="he" placeholder="'+esc(t('mePh'))+'" value="'+esc(ui.me||'')+'">')+
     '<input class="input" id="kname" type="text" maxlength="40" autocomplete="off" dir="rtl" lang="he" placeholder="'+esc(t('namePh'))+'" value="'+esc(ui.name)+'">';
   if(ui.err)h+='<div class="notice plain small" role="alert">'+esc(ui.err)+'</div>';
