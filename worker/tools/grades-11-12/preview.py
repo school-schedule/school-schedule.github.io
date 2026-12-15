@@ -30,6 +30,7 @@ rep("fetch(API+'/ttch'","fetch(TTAPI+'/ttch'")
 rep("if(API){loadRemote();pingStats();","if(TTAPI){setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')loadRemote();});}\nif(API){loadRemote();pingStats();")
 # бета: плашка «Бета» и чат поддержки (POST /chat, /chat/get) — сообщения начинаются с «🧪 בטא · класс»
 rep("var BETA=false;","var BETA=true;")
+rep("fetch(TTAPI+'/ttch'","betaLoad(TTAPI);fetch(TTAPI+'/ttch'")  # отмены, контрольные и события שחף своего класса (GET /beta?c=…)
 rep("fetch(API+'/chat",  "fetch(TTAPI+'/chat",2)
 rep("if(!API||!chatOn()){ui.chat","if(!TTAPI||!chatOn()){ui.chat")
 rep("if(API)h+=row('report'","if(TTAPI)h+=row('report'")

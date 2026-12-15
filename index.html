@@ -1733,6 +1733,26 @@ function chatKey(){var k=sGet('localStorage','sched.chat');if(typeof k==='string
   var a=new Uint8Array(16),i;try{crypto.getRandomValues(a);}catch(e){for(i=0;i<16;i++)a[i]=Math.floor(Math.random()*256);}
   k='';for(i=0;i<16;i++)k+=(a[i]<16?'0':'')+a[i].toString(16);sSet('localStorage','sched.chat',k);return sGet('localStorage','sched.chat')===k?k:null;}
 var BETA=false; // true — пробник י״א/י״ב (preview.py)
+// бета: отмены, кабинеты, контрольные и события שחף класса с сервера (GET /beta?c=יא-1, собирает Worker — syncBeta);
+// уроков י״א/י״ב на сервере нет, поэтому строки привязываем к своим урокам здесь — как findLessons в Worker
+var BETA_D=sGet('localStorage','sched.beta');
+function betaKey(){var c=prefs.classId?byId(STATE.classes,prefs.classId):null;return c?c.letter+'-'+c.num:'';}
+function betaLoad(base){var k=betaKey();if(!BETA||!base||!k)return;betaLoad.base=base;betaLoad.k=k;
+  fetch(base+'/beta?c='+encodeURIComponent(k),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+    if(!j||!Array.isArray(j.ch)||(BETA_D&&BETA_D.k===k&&BETA_D.updatedAt===j.updatedAt))return;
+    BETA_D={k:k,updatedAt:j.updatedAt,ch:j.ch,ev:j.ev||[]};sSet('localStorage','sched.beta',BETA_D);betaApply.sig='';if(ui.screen!=='editor')render();
+  }).catch(function(){});}
+function betaApply(){if(!BETA)return;var k=betaKey(),d=BETA_D&&BETA_D.k===k?BETA_D:null,sig=k+'|'+(d?d.updatedAt:'');if(betaApply.sig===sig)return;betaApply.sig=sig;
+  var cid=prefs.classId,out=[],seen={};
+  if(!d&&k&&betaLoad.base&&betaLoad.k!==k)setTimeout(function(){betaLoad(betaLoad.base);},0); // сменили класс — данные нового
+  (d?d.ch:[]).forEach(function(it){var wd=wday(it.date),who=normT(it.teacher);
+    STATE.lessons.forEach(function(l){if(l.day!==wd||l.period<it.from||l.period>it.to)return;
+      var g=l.aud.type==='group'?byId(STATE.groups,l.aud.id):null;
+      if(l.aud.type==='class'?l.aud.id!==cid:!g||!groupFits(g,cid))return;
+      if(normT(l.teacher)!==who&&!(g&&normT(g.teacher)===who))return;
+      var id='sh:'+it.date+':'+l.id+':'+it.type;if(seen[id])return;seen[id]=1;
+      var c={id:id,date:it.date,lessonId:l.id,type:it.type};if(it.room)c.room=it.room;if(it.type!=='cancel'&&it.type!=='room'&&it.note)c.note=it.note;out.push(c);});});
+  STATE.changes=out;STATE.events=d?d.ev:[];}
 function chatOn(){return !!sGet('localStorage','sched.chatOn');}
 // загрузить переписку; mark — отметить ответы прочитанными (когда чат открыт)
 function chatLoad(mark){
@@ -2189,7 +2209,7 @@ function toast(text,bad){ui.toast={text:text,bad:!!bad};render();clearTimeout(to
 
 /* ---------- render ---------- */
 function render(){
-  applyLang();
+  applyLang();betaApply();
   var h='<div class="wrap">';
   if(ui.screen==='welcome')h+=renderWelcome();
   else if(ui.screen==='setup')h+=renderSetup();
