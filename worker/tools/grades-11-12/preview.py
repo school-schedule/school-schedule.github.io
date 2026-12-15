@@ -1,7 +1,7 @@
 import os,json,re
 # Пробник Skedy для י״א и י״ב: приложение учеников (как сейчас в index.html) + классы, группы и уроки י״א/י״ב из new.json.
 # Пишет preview/index.html в корне репозитория (на сайте — school-schedule.github.io/preview/).
-# Пробник не ходит на сервер (нет config.js): только встроенные данные, без входа редактора, уведомлений, друзей и счётчика.
+# С сервера пробник только читает изменения и дни без учёбы из Skedy Admin (GET /ttch); без входа редактора, уведомлений, друзей и счётчика.
 # Память — своя (skedyP.*, а не sched.*), чтобы выбор в пробнике не сбил выбор в настоящем приложении на том же сайте.
 SH=os.environ.get('SH','/tmp/sh');ROOT=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..'))
 s=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()
@@ -22,7 +22,13 @@ def rep(a,b,n=1):
     global html
     assert html.count(a)==n,(a,html.count(a));html=html.replace(a,b)
 rep('<script src="move.js"></script>','<script src="../move.js"></script>')  # переезд на skedy.org — общий файл в корне
-rep('<script src="config.js"></script>','<meta name="robots" content="noindex">')
+# сервер — только чтение изменений и дней без учёбы из Skedy Admin (GET /ttch): API пустой (нет входа, уведомлений, друзей, счётчика), TTAPI — адрес из config.js
+rep('<script src="config.js"></script>','<meta name="robots" content="noindex"><script src="../config.js"></script>')
+rep("var API=(function(){","var API='',TTAPI=(function(){")
+rep("  if(!API)return;\n  fetch(API+'/data'","  if(!TTAPI)return;\n  if(API)fetch(API+'/data'")
+rep("fetch(API+'/ttch'","fetch(TTAPI+'/ttch'")
+rep("if(API){loadRemote();pingStats();","if(TTAPI){setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')loadRemote();});}\nif(API){loadRemote();pingStats();")
+rep("window.addEventListener('online',function(){if(ui.screen==='day')render();loadRemote();});","window.addEventListener('online',function(){if(ui.screen==='day')render();loadRemote();});\nif(TTAPI&&!API)loadRemote();")
 rep('<link rel="manifest" href="manifest.webmanifest">','')
 rep("<title>Skedy — מערכת שעות אישית לתלמידים</title>","<title>Skedy · י״א / י״ב</title>")
 rep('<link rel="canonical" href="https://skedy.org/">','')  # у пробника своего адреса в поиске нет (noindex)
