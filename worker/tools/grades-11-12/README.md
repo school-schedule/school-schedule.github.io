@@ -11,4 +11,4 @@
 4. `python3 check.py` — у каждого класса уроки должны совпасть с שחף (`classes with problems: 0`).
 
 Пропускаются «הוראה מתקנת», «פרטני», «ארוחת צהריים» и пятница.
-5. `python3 preview.py` → `preview/index.html` в корне репозитория — пробник для проверки (на сайте: https://school-schedule.github.io/preview/). Не ходит на сервер, своя память `skedyP.*`, без статистики. Копия `new.json` — здесь же.
+5. `python3 preview.py` → `preview/index.html` в корне репозитория — пробник для проверки (на сайте: https://school-schedule.github.io/preview/). С сервера только читает изменения и дни без учёбы из Skedy Admin (GET `/ttch`), своя память `skedyP.*`, без статистики. Копия `new.json` — здесь же.
