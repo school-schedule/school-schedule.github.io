@@ -929,11 +929,24 @@ var ACH=[
  ['recap','✨',{he:'סיכום',en:'Recap',ru:'Итоги'},{he:'לראות את סיכום החודש',en:'Watch the monthly recap',ru:'Посмотреть итоги месяца'}],
  ['install','📲',{he:'כמו אפליקציה',en:'Like native',ru:'Как родное'},{he:'להוסיף למסך הבית',en:'Add to home screen',ru:'Установить на главный экран'}],
  // секретная (5-й элемент — true): пока не открыта, видна как «❓ ???»
- ['x1','🤷',dx('eyJoZSI6Iteh15nXp9ehINeh15HXnyIsImVuIjoiU2l4IHNldmVuIiwicnUiOiLQodC40LrRgS3RgdC10LLQtdC9In0='),dx('eyJoZSI6Itec15vXqteV15EgNjcg15HXl9eZ16TXldepIiwiZW4iOiJUeXBlIDY3IGluIGEgc2VhcmNoIiwicnUiOiLQndCw0L/QuNGB0LDRgtGMIDY3INCyINC/0L7QuNGB0LrQtSJ9'),true]];
-function dx(b){try{return JSON.parse(decodeURIComponent(escape(atob(b))));}catch(e){return {he:'?',en:'?',ru:'?'};}}
-function hidCk(v){v=String(v||'');if(!/^\s*\d\s*[-–—]?\s*\d\s*$/.test(v)||v.replace(/\D/g,'')!==String(0x43))return;if(prefsValid())unlock('x1');else sSet('localStorage','sched.x1',1);}
-function achGot(){var a=sGet('localStorage','sched.ach');a=a&&typeof a==='object'?a:{};
-  var o=atob('c2l4Nw==');if(a[o]){if(!a.x1)a.x1=a[o];delete a[o];sSet('localStorage','sched.ach',a);}return a;}
+ ['x1','🤷',{he:'סודית',en:'Secret',ru:'Секретная'},{he:'???',en:'???',ru:'???'},true]];
+// в коде только хеши: что открывает секретную, из кода не узнать
+var XH='14db426b80806a4316f558c5fc549edaeabed9fa9aa1250228cd1fb5078ce546',XO='ae6d12e6e4636858e2d0c4518d0d8e2ea9977a9e5cf8f3ba4bdd70bf11354eed',XD='PDs=',
+  XN='ju14Vm4yNXVcEXuLyB3ZbAO0c/aaVwZhKjR/CfIkKR287npNbmZqOamcjmBqmDTv88ICmds6SMIrx5u3Zc65nmBG5xx2PHR149WOKD1tkhq4tHj2nlcIYzAhOrBByZyZTEH+6Z7HpnWnksl8PYAsmVoTtwE9t7kqaDZ7R6N7ajy2/ngSKWJ6dbGSfI/PCt5y89sDoNswSMHXmjpR5z7b/PVG5e61wLeGCmAWwqqYc5A=';
+function sha(v){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(b){return new Uint8Array(b);});}
+function hx(u){var r='';for(var i=0;i<u.length;i++)r+=(u[i]<16?'0':'')+u[i].toString(16);return r;}
+function xr(b,k){var r=atob(b),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i)^k[i%k.length];return new TextDecoder().decode(u);}
+function xOpen(d){return sha('skedy-key:'+d).then(function(k){var o=JSON.parse(xr(XN,k));ACH.forEach(function(y){if(y[0]==='x1'){y[2]=o[0];y[3]=o[1];}});sSet('localStorage','sched.achk',d);});}
+function hidCk(v){var d=String(v||'').replace(/[\s\-–—]/g,'');if(!/^\d{1,6}$/.test(d)||!window.crypto||!crypto.subtle)return;
+  sha('skedy-ach:'+d).then(function(h){if(hx(h)!==XH)return;return xOpen(d).then(function(){if(prefsValid())unlock('x1');else sSet('localStorage','sched.x1',1);});}).catch(function(){});}
+// при запуске: открыть названия, перенести старую отметку под прежним id
+function achInit(){if(!window.crypto||!crypto.subtle||!window.TextEncoder)return;var d=sGet('localStorage','sched.achk');
+  if(d)xOpen(String(d)).then(function(){if(ui.screen==='more')render();}).catch(function(){});
+  var a=sGet('localStorage','sched.ach'),ids={};if(!a||typeof a!=='object')return;ACH.forEach(function(y){ids[y[0]]=1;});
+  Object.keys(a).forEach(function(k){if(ids[k])return;sha('skedy-old:'+k).then(function(h){if(hx(h)!==XO)return;
+    return sha('skedy-oldkey:'+k).then(function(kk){var b=sGet('localStorage','sched.ach')||{};if(b[k]){if(!b.x1)b.x1=b[k];delete b[k];sSet('localStorage','sched.ach',b);}
+      return xOpen(xr(XD,kk)).then(function(){if(ui.screen==='more')render();});});}).catch(function(){});});}
+function achGot(){var a=sGet('localStorage','sched.ach');return a&&typeof a==='object'?a:{};}
 function unlock(id){
   var A=achGot();if(A[id]||!prefsValid())return;A[id]=todayISO();sSet('localStorage','sched.ach',A);
   unlock.q=(unlock.q||[]).concat(id);clearTimeout(unlock.tm);
@@ -944,7 +957,7 @@ function unlock(id){
 // ачивки, которые видно по состоянию (стрик, друзья, отмены, время, установка)
 function achCheck(){
   if(!prefsValid())return;var s=streak()||{n:0},h=new Date().getHours(),seen=sGet('localStorage','sched.cheered')||[],np=pals().length;
-  unlock('first');var ox='sched.'+atob('c2l4Nw==');if(sGet('localStorage','sched.x1')||sGet('localStorage',ox)){sDel('localStorage','sched.x1');sDel('localStorage',ox);unlock('x1');}if(s.n>=3)unlock('streak3');if(s.n>=5)unlock('streak5');if(s.n>=20)unlock('streak20');
+  unlock('first');if(sGet('localStorage','sched.x1')){sDel('localStorage','sched.x1');unlock('x1');}if(s.n>=3)unlock('streak3');if(s.n>=5)unlock('streak5');if(s.n>=20)unlock('streak20');
   if(np>=1)unlock('friend1');if(np>=5)unlock('friend5');
   if(seen.length>=1)unlock('cancel1');if(seen.length>=5)unlock('cancel5');
   if(h>=23||h<4)unlock('night');if(h>=4&&h<7)unlock('early');
@@ -2442,7 +2455,7 @@ function palFromHash(){var m=/[#&]pal=(\d{1,12})(?!\d)/.exec(location.hash||'');
   ui.screen='pals';ui.palView=null;ui.palAdd={code:m[1],name:''};palOpen();
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}return true;}
 if(prefsValid()){bumpStreak();keepSync();}
-setTimeout(achCheck,1200);
+achInit();setTimeout(achCheck,1200);
 if(prefsValid())setTimeout(palInbox,1500);
 palFromHash();
 // карта школы: нажатие на кабинет в карточке урока открывает её
