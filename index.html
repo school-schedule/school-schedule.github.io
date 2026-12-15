@@ -1541,7 +1541,7 @@ function renderMore(){
 function footer(showChange){
   var h='<div class="foot">';
   if(showChange){
-    if(API&&!pushOn())h+='<button class="primary installbtn pushbtn" data-act="pushOn">🔔 '+esc(t('pushBtn'))+'</button>';
+    if(pushApi()&&!pushOn())h+='<button class="primary installbtn pushbtn" data-act="pushOn">🔔 '+esc(t('pushBtn'))+'</button>';
     // одна группа строк, как в настройках iPhone
     var row=function(act,ico,txt,extra){return '<button class="mrow" data-act="'+act+'"><span class="mico">'+ico+'</span><span class="grow">'+esc(txt)+'</span>'+(extra||'')+'<span class="chev">›</span></button>';};
     h+='<div class="mlist">';
@@ -2140,6 +2140,12 @@ function backupErr(x){toast(x.s===429?t('locked').replace('{m}',15):x.s===401?t(
 function chev(n){var rtl=prefs.lang==='he',right=(n>0)!==rtl;
   return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="display:block"><path d="'+(right?'M7.5 4l6 6-6 6':'M12.5 4l-6 6 6 6')+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';}
 function pushOn(){return sGet('localStorage','sched.push')==='on';}
+// адрес сервера для уведомлений: в пробнике י״א/י״ב (BETA) — TTAPI
+function pushApi(){return API||(BETA&&typeof TTAPI==='string'?TTAPI:'');}
+// бета: уроков י״א/י״ב на сервере нет — шлём класс שחף «יא-1» и учителей своих уроков (Worker узнаёт урок по учителю)
+function betaTeachers(){var mine={},out={};myGroupIds().forEach(function(g){mine[g]=1;});
+  STATE.lessons.forEach(function(l){if(l.aud.type==='class'?l.aud.id!==prefs.classId:!mine[l.aud.id])return;if(l.teacher)out[l.teacher]=1;var g=l.aud.type==='group'?byId(STATE.groups,l.aud.id):null;if(g&&g.teacher)out[g.teacher]=1;});
+  return Object.keys(out).sort().slice(0,40);}
 function myGroupIds(){var gs=prefs.groups||{},ids=[];for(var k in gs){var v=gs[k];if(Array.isArray(v))ids=ids.concat(v);else if(v)ids.push(v);}return ids.filter(function(x){return x!=='__none';});}
 // «отпечаток» подписки: адрес телефона + класс + группы + язык
 function subSig(sub){return [sub.endpoint,prefs.classId,myGroupIds().slice().sort().join(','),prefs.lang].join('|');}
@@ -2147,9 +2153,10 @@ function sendSub(sub,force){
   var sig=subSig(sub);
   // если ничего не поменялось — не отправляем (бережём лимит записей на сервере)
   if(!force&&sGet('localStorage','sched.pushsig')===sig)return Promise.resolve();
-  return fetch(API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({subscription:sub.toJSON?sub.toJSON():sub,classId:prefs.classId,groups:myGroupIds(),lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);if(window.skedyOldPushOff)skedyOldPushOff('sched',API);});
+  var j=sub.toJSON?sub.toJSON():sub;
+  return fetch(pushApi()+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(BETA?{subscription:j,beta:{c:betaKey(),t:betaTeachers()},lang:prefs.lang}:{subscription:j,classId:prefs.classId,groups:myGroupIds(),lang:prefs.lang})})
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);if(!BETA&&window.skedyOldPushOff)skedyOldPushOff('sched',API);});
 }
 function swReady(){return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;});}
 function enablePush(){
@@ -2160,14 +2167,14 @@ function enablePush(){
   }
   Notification.requestPermission().then(function(p){
     if(p!=='granted'){toast(t('pushDenied'),true);return;}
-    return Promise.all([swReady(),fetch(API+'/vapid').then(function(r){return r.json();})]).then(function(a){
+    return Promise.all([swReady(),fetch(pushApi()+'/vapid').then(function(r){return r.json();})]).then(function(a){
       var reg=a[0],key=a[1].key;
       return reg.pushManager.getSubscription().then(function(old){return old||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});});
     }).then(function(sub){return sendSub(sub,true);}).then(function(){sSet('localStorage','sched.push','on');toast(t('pushOn'));render();});
   }).catch(function(){toast(t('pushFailed'),true);});
 }
 function syncPush(){
-  if(!API||!pushOn()||!('serviceWorker' in navigator))return;
+  if(!pushApi()||!pushOn()||!('serviceWorker' in navigator))return;
   navigator.serviceWorker.getRegistration().then(function(reg){return reg&&reg.pushManager.getSubscription();}).then(function(s){if(s)return sendSub(s);}).catch(function(){});
 }
 // анонимный счётчик: случайный id устройства (создаётся один раз) и класс, раз в день
