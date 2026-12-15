@@ -66,6 +66,14 @@ export default {
       // ошибку сохраняем, чтобы её было видно по адресу /shahaf
       await env.DB.put("shahaf:last", JSON.stringify({ status: "error", error: String((e && e.message) || e), at: new Date().toISOString() }));
     }
+    // бета י״א/י״ב (пробник /preview/): отдельно и после основной синхронизации — её ошибка не мешает י׳
+    try {
+      const rep = await syncBeta(env, opt);
+      // отчёт раз в час (бережём лимит записей KV), его видно по адресу /beta/last
+      if (opt.exams) await env.DB.put("beta:last", JSON.stringify({ status: "ok", at: new Date().toISOString(), ...rep }));
+    } catch (e) {
+      await env.DB.put("beta:last", JSON.stringify({ status: "error", error: String((e && e.message) || e), at: new Date().toISOString() }));
+    }
   },
 
   // очередь: уведомления отправляются маленькими порциями,
@@ -186,6 +194,15 @@ export default {
         return json(await statsObj(env).summary(israelDate(0)));
       }
       if (path === "/shahaf") return json((await env.DB.get("shahaf:last", "json")) || { status: "never" });
+      if (path === "/beta") {
+        // ?c=יא-1 — данные одного класса (все вместе ~350 КБ — телефону не нужно); без c — список классов
+        const b = (await env.DB.get("beta", "json")) || { updatedAt: null, c: {} };
+        const c = new URL(req.url).searchParams.get("c");
+        if (!c) return json({ updatedAt: b.updatedAt, classes: Object.keys(b.c || {}) });
+        const x = (b.c || {})[c];
+        return x ? json({ updatedAt: b.updatedAt, ch: x.ch, ev: x.ev }) : json({ error: "not_found" }, 404);
+      }
+      if (path === "/beta/last") return json((await env.DB.get("beta:last", "json")) || { status: "never" });
       if (path === "/shahaf/events") return json((await env.DB.get("shahaf:events", "json")) || { status: "never" });
       if (path === "/shahaf/run" && req.method === "POST") {
         const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
@@ -194,6 +211,11 @@ export default {
         const only = new URL(req.url).searchParams.get("only");
         const opt = ["changes", "exams", "events"].includes(only) ? { [only]: true } : { changes: true, exams: true, events: true };
         return json(await syncShahaf(env, ctx, opt));
+      }
+      if (path === "/beta/run" && req.method === "POST") {
+        const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
+        if (auth.status !== 200) return json(auth.body, auth.status);
+        return json(await syncBeta(env, { changes: true, exams: true, events: true }));
       }
       // проверка без кода: какие привязки подключены в Cloudflare
       if (path === "/") return json({ ok: true, app: "skedy", db: !!env.DB, limiter: !!env.LIMITER, stats: !!env.STATS, pushq: !!env.PUSHQ });
@@ -2550,6 +2572,77 @@ function findLessons(idx, cid, item) {
     }
   }
   return out;
+}
+
+// Бета י״א/י״ב: уроков этих классов на сервере нет (они только в пробнике /preview/), поэтому строки שחף
+// не привязываем к урокам, а храним разобранными по классам: KV «beta» = {updatedAt, c: {"יא-1": {ch, ev}}};
+// ch — отмены, кабинеты и контрольные {date, from, to, teacher, type, room?, note?}, ev — события (как st.events, без cls).
+// GET /beta?c=יא-1 — один класс.
+// Пробник сам находит свои уроки (betaApply в index.html). Обновляются только виды, которые проверялись в этот раз.
+const BETA_LETTERS = ["יא", "יב"];
+async function syncBeta(env, opt) {
+  const base = (env.SHAHAF_URL || "https://kfaryarok.shahaf.site").replace(/\/+$/, "");
+  const get = async (q) => {
+    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
+    if (!r.ok) throw new Error("shahaf " + r.status);
+    return r.text();
+  };
+  const today = israelDate(0);
+  const evTab = env.SHAHAF_EVENTS_TAB || "events";
+  const tabs = (opt.changes ? ["changes"] : []).concat(opt.exams ? ["exams"] : [], opt.events ? [evTab] : []);
+  if (!tabs.length) return;
+  const old = (await env.DB.get("beta", "json")) || { c: {} };
+  const first = await get("?tab=changes");
+  const out = {}, rawCache = new Map(), evCache = new Map();
+  let n = 0;
+  for (const letter of BETA_LETTERS) {
+    const ids = parseClassOptions(first, letter);
+    for (const num of Object.keys(ids)) {
+      const key = letter + "-" + num, prev = (old.c && old.c[key]) || {};
+      const isEx = (x) => x.type === "test" || x.type === "exam";
+      // то, что в этот раз не проверялось, — из прошлого раза (только сегодня и дальше)
+      let ch = (prev.ch || []).filter((x) => x.date >= today && (isEx(x) ? !opt.exams : !opt.changes));
+      let ev = opt.events ? [] : (prev.ev || []).filter((x) => x.date >= today);
+      const seen = new Set();
+      for (const tab of tabs) {
+        const html = await get("?cls=" + ids[num] + "&tab=" + tab);
+        n++;
+        if (tab === evTab) {
+          for (const t of listItems(html, evCache, EVENT_LINE)) {
+            const e = parseEvent(t);
+            if (!e) continue;
+            for (const day of e.days) {
+              if (day < today) continue;
+              const k = [day, e.text, e.from || "", e.to || "", e.teacher || ""].join("|");
+              if (seen.has(k)) continue;
+              seen.add(k);
+              const o = { date: day, text: e.text, off: e.off };
+              if (e.from) { o.from = e.from; o.to = e.to; }
+              if (e.room) o.room = e.room;
+              if (e.teacher) o.teacher = e.teacher;
+              ev.push(o);
+            }
+          }
+          continue;
+        }
+        for (const t of listItems(html, rawCache)) {
+          const it = tab === "changes" ? parseChange(t) : parseExam(t);
+          if (!it || it.unknown || !it.date || it.date < today) continue;
+          const o = { date: it.date, from: it.from, to: it.to, teacher: it.teacher, type: it.type };
+          if (it.room) o.room = it.room;
+          if (it.note) o.note = String(it.note).slice(0, 200);
+          ch.push(o);
+        }
+      }
+      ch.sort((a, b) => a.date.localeCompare(b.date) || a.from - b.from);
+      ev.sort((a, b) => a.date.localeCompare(b.date) || (a.from || 0) - (b.from || 0));
+      out[key] = { ch, ev };
+    }
+  }
+  if (!n) throw new Error("no beta classes");
+  // KV пишем только при изменениях (бережём лимит записей)
+  if (JSON.stringify(out) !== JSON.stringify(old.c || {})) await env.DB.put("beta", JSON.stringify({ updatedAt: new Date().toISOString(), c: out }));
+  return { classes: Object.keys(out).length, pages: n };
 }
 
 async function syncShahaf(env, ctx, opt) {
