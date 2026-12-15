@@ -928,11 +928,12 @@ var ACH=[
  ['teacher','🧭',{he:'גשש',en:'Tracker',ru:'Следопыт'},{he:'למצוא מורה',en:'Find a teacher',ru:'Найти учителя'}],
  ['recap','✨',{he:'סיכום',en:'Recap',ru:'Итоги'},{he:'לראות את סיכום החודש',en:'Watch the monthly recap',ru:'Посмотреть итоги месяца'}],
  ['install','📲',{he:'כמו אפליקציה',en:'Like native',ru:'Как родное'},{he:'להוסיף למסך הבית',en:'Add to home screen',ru:'Установить на главный экран'}],
- // секретная (5-й элемент — true): пока не открыта, видна как «❓ ???»; открывается словом «67» в любом поиске
- ['six7','🤷',{he:'סיקס סבן',en:'Six seven',ru:'Сикс-севен'},{he:'לכתוב 67 בחיפוש',en:'Type 67 in a search',ru:'Написать 67 в поиске'},true]];
-// «67» в любом поиске (уроки, учитель, группы). Во время выбора групп ачивки ещё не открываются — запоминаем и открываем потом
-function six7(v){if(!/^\s*6\s*[-–—]?\s*7\s*$/.test(String(v||'')))return;if(prefsValid())unlock('six7');else sSet('localStorage','sched.six7',1);}
-function achGot(){var a=sGet('localStorage','sched.ach');return a&&typeof a==='object'?a:{};}
+ // секретная (5-й элемент — true): пока не открыта, видна как «❓ ???»
+ ['x1','🤷',dx('eyJoZSI6Iteh15nXp9ehINeh15HXnyIsImVuIjoiU2l4IHNldmVuIiwicnUiOiLQodC40LrRgS3RgdC10LLQtdC9In0='),dx('eyJoZSI6Itec15vXqteV15EgNjcg15HXl9eZ16TXldepIiwiZW4iOiJUeXBlIDY3IGluIGEgc2VhcmNoIiwicnUiOiLQndCw0L/QuNGB0LDRgtGMIDY3INCyINC/0L7QuNGB0LrQtSJ9'),true]];
+function dx(b){try{return JSON.parse(decodeURIComponent(escape(atob(b))));}catch(e){return {he:'?',en:'?',ru:'?'};}}
+function hidCk(v){v=String(v||'');if(!/^\s*\d\s*[-–—]?\s*\d\s*$/.test(v)||v.replace(/\D/g,'')!==String(0x43))return;if(prefsValid())unlock('x1');else sSet('localStorage','sched.x1',1);}
+function achGot(){var a=sGet('localStorage','sched.ach');a=a&&typeof a==='object'?a:{};
+  var o=atob('c2l4Nw==');if(a[o]){if(!a.x1)a.x1=a[o];delete a[o];sSet('localStorage','sched.ach',a);}return a;}
 function unlock(id){
   var A=achGot();if(A[id]||!prefsValid())return;A[id]=todayISO();sSet('localStorage','sched.ach',A);
   unlock.q=(unlock.q||[]).concat(id);clearTimeout(unlock.tm);
@@ -943,7 +944,7 @@ function unlock(id){
 // ачивки, которые видно по состоянию (стрик, друзья, отмены, время, установка)
 function achCheck(){
   if(!prefsValid())return;var s=streak()||{n:0},h=new Date().getHours(),seen=sGet('localStorage','sched.cheered')||[],np=pals().length;
-  unlock('first');if(sGet('localStorage','sched.six7')){sDel('localStorage','sched.six7');unlock('six7');}if(s.n>=3)unlock('streak3');if(s.n>=5)unlock('streak5');if(s.n>=20)unlock('streak20');
+  unlock('first');var ox='sched.'+atob('c2l4Nw==');if(sGet('localStorage','sched.x1')||sGet('localStorage',ox)){sDel('localStorage','sched.x1');sDel('localStorage',ox);unlock('x1');}if(s.n>=3)unlock('streak3');if(s.n>=5)unlock('streak5');if(s.n>=20)unlock('streak20');
   if(np>=1)unlock('friend1');if(np>=5)unlock('friend5');
   if(seen.length>=1)unlock('cancel1');if(seen.length>=5)unlock('cancel5');
   if(h>=23||h<4)unlock('night');if(h>=4&&h<7)unlock('early');
@@ -2399,7 +2400,7 @@ root.addEventListener('change',function(e){
   else if(k==='cctx'){ui.chatCtx=el.value;return;}
   saveEd();render();
 });
-root.addEventListener('input',function(e){if(e.target&&(e.target.id==='gsearch'||e.target.id==='sq'||e.target.id==='tq'||e.target.id==='mapq'))six7(e.target.value);
+root.addEventListener('input',function(e){if(e.target&&(e.target.id==='gsearch'||e.target.id==='sq'||e.target.id==='tq'||e.target.id==='mapq'))hidCk(e.target.value);
   if(e.target&&e.target.id==='gsearch')filterGroups(e.target.value);
   // текст сообщения храним сразу: экран может перерисоваться (пришли новые данные)
   if(e.target&&e.target.id==='cText')ui.chatDraft=e.target.value;
