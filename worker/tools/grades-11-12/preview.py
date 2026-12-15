@@ -22,12 +22,13 @@ def rep(a,b,n=1):
     global html
     assert html.count(a)==n,(a,html.count(a));html=html.replace(a,b)
 rep('<script src="move.js"></script>','<script src="../move.js"></script>')  # переезд на skedy.org — общий файл в корне
+# счётчик беты: pingStats раз в день шлёт POST /hi с классом «@b11-1» (без групп).
 # сервер — только чтение изменений и дней без учёбы из Skedy Admin (GET /ttch): API пустой (нет входа, уведомлений, друзей, счётчика), TTAPI — адрес из config.js
 rep('<script src="config.js"></script>','<meta name="robots" content="noindex"><script src="../config.js"></script>')
 rep("var API=(function(){","var API='',TTAPI=(function(){")
 rep("  if(!API)return;\n  fetch(API+'/data'","  if(!TTAPI)return;\n  if(API)fetch(API+'/data'")
 rep("fetch(API+'/ttch'","fetch(TTAPI+'/ttch'")
-rep("if(API){loadRemote();pingStats();","if(TTAPI){setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')loadRemote();});}\nif(API){loadRemote();pingStats();")
+rep("if(API){loadRemote();pingStats();","if(TTAPI){pingStats();setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadRemote();pingStats();}});}\nif(API){loadRemote();pingStats();")
 # бета: плашка «Бета» и чат поддержки (POST /chat, /chat/get) — сообщения начинаются с «🧪 בטא · класс»
 rep("var BETA=false;","var BETA=true;")
 rep("fetch(TTAPI+'/ttch'","betaLoad(TTAPI);fetch(TTAPI+'/ttch'")  # отмены, контрольные и события שחף своего класса (GET /beta?c=…)
