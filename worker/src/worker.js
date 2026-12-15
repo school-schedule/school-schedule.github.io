@@ -74,6 +74,11 @@ export default {
     } catch (e) {
       await env.DB.put("beta:last", JSON.stringify({ status: "error", error: String((e && e.message) || e), at: new Date().toISOString() }));
     }
+    // раз в сутки (вместе с событиями): не поменялось ли постоянное расписание י״א/י״ב в שחף
+    if (opt.events) {
+      try { await checkBetaTT(env); }
+      catch (e) { await env.DB.put("beta:tterr", JSON.stringify({ error: String((e && e.message) || e), at: new Date().toISOString() })); }
+    }
   },
 
   // очередь: уведомления отправляются маленькими порциями,
@@ -211,6 +216,14 @@ export default {
         const only = new URL(req.url).searchParams.get("only");
         const opt = ["changes", "exams", "events"].includes(only) ? { [only]: true } : { changes: true, exams: true, events: true };
         return json(await syncShahaf(env, ctx, opt));
+      }
+      // проверка расписания י״א/י״ב: GET — всем (только даты и классы), POST /beta/tt/ok — «пробник пересобран» (по коду)
+      if (path === "/beta/tt" && req.method === "GET") return json((await env.DB.get("beta:tt", "json")) || { base: null });
+      if (path === "/beta/tt/ok" && req.method === "POST") {
+        const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
+        if (auth.status !== 200) return json(auth.body, auth.status);
+        await env.DB.delete("beta:tt");
+        return json(await checkBetaTT(env));
       }
       if (path === "/beta/run" && req.method === "POST") {
         const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
@@ -2667,6 +2680,63 @@ async function syncBeta(env, opt) {
   // порциями: сообщение очереди не больше 128 КБ (новое расписание контрольных — сразу много строк)
   for (let i = 0; i < ds.length; i += 100) await notifyAll(env, ds.slice(i, i + 100));
   return { classes: Object.keys(out).length, pages: n, notified: ds.length };
+}
+
+// Постоянное расписание י״א/י״ב встроено в пробник при сборке (worker/tools/grades-11-12), и если שחף его поменяет,
+// пробник отстанет. Раз в сутки берём вкладку timetable каждого класса и сравниваем отпечаток (sha256 уроков:
+// день, урок, предмет, учитель, кабинет — без пятницы, обеда, הוראה מתקנת и פרטני, как в check.py) с тем,
+// что был при сборке. KV «beta:tt» = {base: {"יא-1": хеш}, baseAt, checkedAt, changed: {"יא-1": дата первого отличия}}.
+// Первая проверка (или после /beta/tt/ok) запоминает текущее расписание как собранное.
+const TT_SKIP = /הוראה מתקנת|ארוחת צהריים|פרטני/;
+function parseTimetable(html) {
+  const t = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+  const out = [];
+  for (const row of t.match(/<tr>[\s\S]*?<\/tr>/g) || []) {
+    const m = /class="CName"><b>(\d+)<\/b>/.exec(row);
+    if (!m) continue;
+    for (const c of row.matchAll(/<td class="TTCell" data-day="(\d)">([\s\S]*?)<\/td>/g)) {
+      if (+c[1] > 4) continue;
+      for (const l of c[2].matchAll(/<div class="TTLesson">([\s\S]*?)<\/div>/g)) {
+        const mm = /^\s*<b>([\s\S]*?)<\/b>(?:&nbsp;)*\s*(?:\(([\s\S]*?)\))?\s*<br\/>([\s\S]*)$/.exec(l[1]);
+        if (!mm) { out.push("?" + l[1]); continue; }
+        const [subj, room, teacher] = [mm[1], mm[2], mm[3]].map((x) => decodeHtml(x || "").replace(/\s+/g, " ").trim());
+        if (TT_SKIP.test(subj)) continue;
+        out.push([c[1], m[1], subj, teacher, room].join("|"));
+      }
+    }
+  }
+  return out.sort();
+}
+async function checkBetaTT(env) {
+  const base = (env.SHAHAF_URL || "https://kfaryarok.shahaf.site").replace(/\/+$/, "");
+  const get = async (q) => {
+    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
+    if (!r.ok) throw new Error("shahaf " + r.status);
+    return r.text();
+  };
+  const first = await get("?tab=changes");
+  const now = {};
+  for (const letter of BETA_LETTERS) {
+    const ids = parseClassOptions(first, letter);
+    for (const num of Object.keys(ids)) {
+      const ls = parseTimetable(await get("?cls=" + ids[num] + "&tab=timetable"));
+      if (ls.length) now[letter + "-" + num] = await sha256(ls.join("\n"));
+    }
+  }
+  if (!Object.keys(now).length) throw new Error("no timetable");
+  const at = new Date().toISOString(), day = israelDate(0);
+  const st = (await env.DB.get("beta:tt", "json")) || null;
+  if (!st || !st.base) {
+    const fresh = { base: now, baseAt: at, checkedAt: at, changed: {} };
+    await env.DB.put("beta:tt", JSON.stringify(fresh));
+    return fresh;
+  }
+  const changed = {};
+  for (const k of new Set([...Object.keys(st.base), ...Object.keys(now)])) if (st.base[k] !== now[k]) changed[k] = (st.changed || {})[k] || day;
+  st.changed = changed;
+  st.checkedAt = at;
+  await env.DB.put("beta:tt", JSON.stringify(st));
+  return st;
 }
 
 async function syncShahaf(env, ctx, opt) {
