@@ -1121,6 +1121,13 @@ async function subscribe(req, env) {
   // Skedy для учителей: вместо класса и групп — имя учителя (уведомления о его уроках)
   const teacher = typeof b.teacher === "string" ? b.teacher.replace(/\s+/g, " ").trim().slice(0, 60) : "";
   if (teacher) { rec.t = teacher; rec.c = ""; rec.g = []; }
+  // пробник י״א/י״ב (бета): класс שחף «יא-1» и учителя уроков ученика (уроков י״א/י״ב на сервере нет — узнаём урок по учителю)
+  else if (b.beta && typeof b.beta === "object") {
+    const bc = String(b.beta.c || "");
+    if (!/^י[אב]-\d{1,2}$/.test(bc)) return json({ error: "bad_class" }, 400);
+    rec.c = ""; rec.g = []; rec.b = bc;
+    rec.bt = [...new Set((Array.isArray(b.beta.t) ? b.beta.t : []).map((x) => normName(String(x).slice(0, 60))).filter(Boolean))].slice(0, 40);
+  }
   // Skedy Parents: вместо одного класса — дети (до 6): класс, группы и название класса для текста уведомления (без имён)
   else if (Array.isArray(b.kids)) {
     rec.c = ""; rec.g = [];
@@ -1858,6 +1865,8 @@ function mergeTests(list) {
   return out;
 }
 function concerns(d, rec) {
+  if (d.aud.type === "beta") return !!rec.b && rec.b === d.aud.c && (rec.bt || []).includes(d.t); // бета י״א/י״ב — только подписчикам пробника
+  if (rec.b) return false;
   if (rec.t) return !!d.t && d.t === normName(rec.t); // учитель: изменения в его уроках
   if (d.aud.type === "tt") return false; // изменения из Skedy Admin (/ttch) — только учителям
   if (d.aud.type === "pm") return !!rec.k && rec.k.some((k) => d.cids.includes(k.c)); // собрание — только родителям
@@ -2594,7 +2603,7 @@ async function syncBeta(env, opt) {
   if (!tabs.length) return;
   const old = (await env.DB.get("beta", "json")) || { c: {} };
   const first = await get("?tab=changes");
-  const out = {}, rawCache = new Map(), evCache = new Map();
+  const out = {}, rawCache = new Map(), evCache = new Map(), ds = [];
   let n = 0;
   for (const letter of BETA_LETTERS) {
     const ids = parseClassOptions(first, letter);
@@ -2636,6 +2645,18 @@ async function syncBeta(env, opt) {
         }
       }
       ch.sort((a, b) => a.date.localeCompare(b.date) || a.from - b.from);
+      // новые или изменённые строки (только проверенные в этот раз виды; в первый раз — без уведомлений)
+      if (old.c && old.c[key]) {
+        const sigB = (x) => [x.date, x.from, x.to, normName(x.teacher), x.type, x.room || "", x.note || ""].join("|");
+        const was = new Set((prev.ch || []).map(sigB));
+        for (const x of ch) {
+          if (was.has(sigB(x)) || (isEx(x) ? !opt.exams : !opt.changes)) continue;
+          // в тексте вместо предмета — учитель (предметов י״א/י״ב на сервере нет): «Сегодня, урок 3, פלד אור: Урок отменён»
+          const who = x.teacher.replace(/\s+/g, " ").trim();
+          ds.push({ k: x.date + "|" + String(x.from).padStart(2, "0"), date: x.date, type: x.type, room: x.room || "", note: x.type === "cancel" || x.type === "room" ? "" : x.note || "",
+            period: x.from, to: x.to > x.from ? x.to : undefined, aud: { type: "beta", c: key }, t: normName(x.teacher), name: { he: who, en: who, ru: who }, who: "" });
+        }
+      }
       ev.sort((a, b) => a.date.localeCompare(b.date) || (a.from || 0) - (b.from || 0));
       out[key] = { ch, ev };
     }
@@ -2643,7 +2664,9 @@ async function syncBeta(env, opt) {
   if (!n) throw new Error("no beta classes");
   // KV пишем только при изменениях (бережём лимит записей)
   if (JSON.stringify(out) !== JSON.stringify(old.c || {})) await env.DB.put("beta", JSON.stringify({ updatedAt: new Date().toISOString(), c: out }));
-  return { classes: Object.keys(out).length, pages: n };
+  // порциями: сообщение очереди не больше 128 КБ (новое расписание контрольных — сразу много строк)
+  for (let i = 0; i < ds.length; i += 100) await notifyAll(env, ds.slice(i, i + 100));
+  return { classes: Object.keys(out).length, pages: n, notified: ds.length };
 }
 
 async function syncShahaf(env, ctx, opt) {
