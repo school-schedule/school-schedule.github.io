@@ -164,7 +164,7 @@ export default {
       if (path === "/pal/link" && req.method === "POST") return await palLink(req, env);
       if (path === "/pal/inbox" && req.method === "POST") return await palInbox(req, env);
       if (path === "/pal/unlink" && req.method === "POST") return await palUnlink(req, env);
-      if (path.startsWith("/pal/") && req.method === "GET") return await palGet(req, env, path.slice(5));
+      if (path.startsWith("/pal/") && req.method === "GET") return await palGet(req, env, pdec(path.slice(5)));
       if (path === "/crowd" && req.method === "GET") return json(await statsObj(env).crowd(israelDate(0)));
       if ((path === "/chat" || path === "/chat/get" || path.startsWith("/chats")) && !env.STATS) return json({ error: "no_stats_binding" }, 500);
       if (path === "/chat" && req.method === "POST") return await chatPost(req, env);
@@ -1235,10 +1235,11 @@ function icsFold(line) {
   return out.join("\r\n ");
 }
 async function calFeed(env, path, lang) {
-  const m = /^\/cal\/([0-9A-Za-z]{1,12})(?:\.ics)?$/.exec(path);
-  if (!m) return json({ error: "bad_code" }, 400);
+  const m = /^\/cal\/([^/]+?)(?:\.ics)?$/.exec(path);
+  const code = m ? palNorm(pdec(m[1])) : "";
+  if (!PAL_CODE.test(code)) return json({ error: "bad_code" }, 400);
   if (!env.STATS) return json({ error: "no_stats_binding" }, 500);
-  const sel = await statsObj(env).palGet(m[1].toUpperCase());
+  const sel = await statsObj(env).palGet(code);
   if (!sel) return json({ error: "not_found" }, 404);
   const raw = await env.DB.get("state");
   if (!raw) return json({ error: "empty" }, 404);
@@ -1307,9 +1308,10 @@ function calResponse(st, sel, code, lang) {
 // при смене групп код остаётся прежним, а данные обновляются.
 const PAL_MAX = 30, PAL_WINDOW_SEC = 3600, PALGET_MAX = 200;
 // новые коды — 5 цифр (10000–99999, 12.2026: трёхзначных было всего 900); старые трёхзначные работают дальше
-// код друга: случайные — 5 цифр (у старых устройств 3), особые (POST /pal/rename, редактор) — цифры и английские буквы, до 12;
-// буквы хранятся заглавными, на входе регистр не важен (palNorm)
-const PAL_CODE = /^[0-9A-Z]{1,12}$/;
+// код друга: случайные — 5 цифр (у старых устройств 3), особые (POST /pal/rename, редактор) — цифры и буквы
+// (английские, иврит, русские), до 12; буквы хранятся заглавными, на входе регистр не важен (palNorm)
+const PAL_CODE = /^[0-9A-ZА-ЯЁא-ת]{1,12}$/;
+const pdec = (v) => { try { return decodeURIComponent(v); } catch (e) { return v; } };
 const palNorm = (v) => String(v || "").trim().toUpperCase();
 // редактор меняет код друга одному человеку; старый код дальше ведёт на новый (таблица palalias)
 async function palRename(req, env) {
