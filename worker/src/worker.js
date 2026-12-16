@@ -164,7 +164,7 @@ export default {
       if (path === "/pal/link" && req.method === "POST") return await palLink(req, env);
       if (path === "/pal/inbox" && req.method === "POST") return await palInbox(req, env);
       if (path === "/pal/unlink" && req.method === "POST") return await palUnlink(req, env);
-      if (path.startsWith("/pal/") && req.method === "GET") return await palGet(req, env, path.slice(5));
+      if (path.startsWith("/pal/") && req.method === "GET") return await palGet(req, env, pdec(path.slice(5)));
       if (path === "/crowd" && req.method === "GET") return json(await statsObj(env).crowd(israelDate(0)));
       if ((path === "/chat" || path === "/chat/get" || path.startsWith("/chats")) && !env.STATS) return json({ error: "no_stats_binding" }, 500);
       if (path === "/chat" && req.method === "POST") return await chatPost(req, env);
@@ -1235,10 +1235,11 @@ function icsFold(line) {
   return out.join("\r\n ");
 }
 async function calFeed(env, path, lang) {
-  const m = /^\/cal\/(\d{1,12})(?:\.ics)?$/.exec(path);
-  if (!m) return json({ error: "bad_code" }, 400);
+  const m = /^\/cal\/([^/]+?)(?:\.ics)?$/.exec(path);
+  const code = m ? palNorm(pdec(m[1])) : "";
+  if (!PAL_CODE.test(code)) return json({ error: "bad_code" }, 400);
   if (!env.STATS) return json({ error: "no_stats_binding" }, 500);
-  const sel = await statsObj(env).palGet(m[1]);
+  const sel = await statsObj(env).palGet(code);
   if (!sel) return json({ error: "not_found" }, 404);
   const raw = await env.DB.get("state");
   if (!raw) return json({ error: "empty" }, 404);
@@ -1307,14 +1308,17 @@ function calResponse(st, sel, code, lang) {
 // при смене групп код остаётся прежним, а данные обновляются.
 const PAL_MAX = 30, PAL_WINDOW_SEC = 3600, PALGET_MAX = 200;
 // новые коды — 5 цифр (10000–99999, 12.2026: трёхзначных было всего 900); старые трёхзначные работают дальше
-// код друга: случайные — 5 цифр (у старых устройств 3), особые (POST /pal/rename, редактор) — любые цифры, до 12
-const PAL_CODE = /^\d{1,12}$/;
+// код друга: случайные — 5 цифр (у старых устройств 3), особые (POST /pal/rename, редактор) — цифры и буквы
+// (английские, иврит, русские), до 12; буквы хранятся заглавными, на входе регистр не важен (palNorm)
+const PAL_CODE = /^[0-9A-ZА-ЯЁא-ת]{1,12}$/;
+const pdec = (v) => { try { return decodeURIComponent(v); } catch (e) { return v; } };
+const palNorm = (v) => String(v || "").trim().toUpperCase();
 // редактор меняет код друга одному человеку; старый код дальше ведёт на новый (таблица palalias)
 async function palRename(req, env) {
   const auth = await checkCode(req, env, req.headers.get("X-Editor-Code"));
   if (auth.status !== 200) return json(auth.body, auth.status);
   const b = await req.json().catch(() => ({}));
-  const from = String(b.from || ""), to = String(b.to || "");
+  const from = palNorm(b.from), to = palNorm(b.to);
   if (!PAL_CODE.test(from) || !PAL_CODE.test(to)) return json({ error: "bad_code" }, 400);
   return json(await statsObj(env).palRename(from, to));
 }
@@ -1363,7 +1367,7 @@ async function palKeep(req, env) {
   return ok ? json({ ok: true }) : json({ error: "not_found" }, 404);
 }
 async function palGet(req, env, code) {
-  code = String(code || "");
+  code = palNorm(code);
   if (!PAL_CODE.test(code)) return json({ error: "bad_code" }, 400);
   let lim;
   try { lim = await limiter(env, "palget", req).hit(PALGET_MAX, PAL_WINDOW_SEC); }
@@ -1385,8 +1389,9 @@ async function palLink(req, env) {
   if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
-  if (!PAL_CODE.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
-  return json(await statsObj(env).palLink(b.id, String(b.to), new Date().toISOString()));
+  const to = palNorm(b.to);
+  if (!PAL_CODE.test(to)) return json({ error: "bad_code" }, 400);
+  return json(await statsObj(env).palLink(b.id, to, new Date().toISOString()));
 }
 // взаимное удаление: A убрал B из друзей — B при следующем открытии тоже уберёт A
 async function palUnlink(req, env) {
@@ -1396,8 +1401,9 @@ async function palUnlink(req, env) {
   if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
-  if (!PAL_CODE.test(String(b.to || ""))) return json({ error: "bad_code" }, 400);
-  return json(await statsObj(env).palUnlink(b.id, String(b.to), new Date().toISOString()));
+  const to = palNorm(b.to);
+  if (!PAL_CODE.test(to)) return json({ error: "bad_code" }, 400);
+  return json(await statsObj(env).palUnlink(b.id, to, new Date().toISOString()));
 }
 async function palInbox(req, env) {
   const b = await req.json().catch(() => null);
