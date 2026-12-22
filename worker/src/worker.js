@@ -1907,7 +1907,11 @@ function kidsLabel(d, rec) {
 
 const PER_MESSAGE = 3; // уведомлений в одном сообщении очереди
 
+// о контрольных и экзаменах дальше месяца не уведомляем (решение автора, 12.2026): их видно в «Контрольных» → «Позже»
+const TEST_NOTIFY_DAYS = 30;
 async function notifyAll(env, ds) {
+  const far = israelDate(TEST_NOTIFY_DAYS);
+  ds = ds.filter((d) => !((d.type === "test" || d.type === "exam") && d.date > far));
   if (!ds.length) return;
   if (env.PUSHQ) return env.PUSHQ.send({ t: "plan", ds }); // бесплатный тариф: через очередь
   await planPushes(env, ds); // без очереди: всё сразу
