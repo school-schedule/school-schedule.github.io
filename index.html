@@ -2548,9 +2548,13 @@ setInterval(function(){if(ui.screen==='day'&&document.visibilityState==='visible
 window.addEventListener('online',function(){if(ui.screen==='day')render();loadRemote();});
 window.addEventListener('offline',function(){if(ui.screen==='day')render();});
 setInterval(function(){if(ui.screen==='day'&&!ui.installOpen&&!ui.search&&ui.date===todayISO())render();},60000);
-if(API){loadRemote();pingStats();
+// уведомление приходит сразу, а Cloudflare KV отдаёт новую версию данных с задержкой до минуты:
+// после открытия перепроверяем ещё через 30 и 75 с (только пока приложение на экране)
+var reTm=[];
+function loadSoon(){loadRemote();reTm.forEach(clearTimeout);reTm=[30000,75000].map(function(ms){return setTimeout(function(){if(document.visibilityState==='visible')loadRemote();},ms);});}
+if(API){loadSoon();pingStats();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadRemote();pingStats();}});}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadSoon();pingStats();}});}
 })();
 </script>
 </body>
