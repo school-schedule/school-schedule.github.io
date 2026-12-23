@@ -4,7 +4,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from gen import build,norm
 s=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read()
 i=s.index('id="app-state">')+15;j=s.index('</script>',i);base=json.loads(s[i:j])
-TR={'ביולוגיה חקלאית':('Agricultural biology','Агробиология'),'ביולוגיה חקלאית - בעלי חיים':('Agricultural biology: animals','Агробиология: животные'),
+TR={'עבודה מתוקפת שירה':('Literature assignment: poetry','Зачётная работа: поэзия'),'עבודה מתוקפת דרמה':('Literature assignment: drama','Зачётная работа: драма'),'ביולוגיה חקלאית':('Agricultural biology','Агробиология'),'ביולוגיה חקלאית - בעלי חיים':('Agricultural biology: animals','Агробиология: животные'),
 'הלחנה':('Composition','Композиция'),'הנדסת תוכנה התמחות':('Software engineering (specialization)','Программная инженерия (специализация)'),
 "הנדסת תוכנה התמחות שלב א' תכנות ניידים":('Software engineering: mobile programming','Программная инженерия: мобильная разработка'),
 'הרכב קלאסי':('Classical ensemble','Классический ансамбль'),'מבוא להנדסת מחשבים א':('Intro to computer engineering A','Введение в компьютерную инженерию А'),
