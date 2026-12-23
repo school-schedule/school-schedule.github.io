@@ -28,7 +28,7 @@ rep('<script src="config.js"></script>','<meta name="robots" content="noindex"><
 rep("var API=(function(){","var API='',TTAPI=(function(){")
 rep("  if(!API)return;\n  fetch(API+'/data'","  if(!TTAPI)return;\n  if(API)fetch(API+'/data'")
 rep("fetch(API+'/ttch'","fetch(TTAPI+'/ttch'")
-rep("if(API){loadRemote();pingStats();","if(TTAPI){pingStats();setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadRemote();pingStats();}});}\nif(API){loadRemote();pingStats();")
+rep("if(API){loadSoon();pingStats();","if(TTAPI){pingStats();setInterval(function(){if(document.visibilityState==='visible')loadRemote();},300000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadSoon();pingStats();}});}\nif(API){loadSoon();pingStats();")
 # бета: плашка «Бета» и чат поддержки (POST /chat, /chat/get) — сообщения начинаются с «🧪 בטא · класс»
 rep("var BETA=false;","var BETA=true;")
 rep("function swReady(){return navigator.serviceWorker.register('sw.js')","function swReady(){return navigator.serviceWorker.register('../sw.js',{scope:'./'})")  # уведомления беты: своя подписка со scope /preview/
@@ -41,7 +41,7 @@ rep("body:JSON.stringify({key:k,text:text,classId:","body:JSON.stringify({key:k,
 rep("window.addEventListener('online',function(){if(ui.screen==='day')render();loadRemote();});","window.addEventListener('online',function(){if(ui.screen==='day')render();loadRemote();});\nif(TTAPI&&!API)loadRemote();")
 # своя установка на экран «Домой»: preview/manifest.webmanifest (start_url и scope — /preview/, имя «Skedy β»), service worker — общий ../sw.js со scope /preview/ (работа без интернета)
 rep('<meta name="apple-mobile-web-app-title" content="Skedy">','<meta name="apple-mobile-web-app-title" content="Skedy β">')
-rep("if(API){loadRemote();pingStats();","if('serviceWorker' in navigator&&!API)navigator.serviceWorker.register('../sw.js',{scope:'./'}).catch(function(){});\nif(API){loadRemote();pingStats();")
+rep("if(API){loadSoon();pingStats();","if('serviceWorker' in navigator&&!API)navigator.serviceWorker.register('../sw.js',{scope:'./'}).catch(function(){});\nif(API){loadSoon();pingStats();")
 rep("<title>Skedy — מערכת שעות אישית לתלמידים</title>","<title>Skedy · י״א / י״ב</title>")
 rep('<link rel="canonical" href="https://skedy.org/">','')  # у пробника своего адреса в поиске нет (noindex)
 rep("if(!/^(school-schedule\\.github\\.io|(www\\.)?skedy\\.org)$/.test(location.hostname))return;","return;")  # без статистики посещений
