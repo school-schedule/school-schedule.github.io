@@ -347,6 +347,30 @@ async function listBackups(env) {
   const page = await env.DB.list({ prefix: "bak:" });
   return page.keys.map((k) => ({ id: k.name, at: (k.metadata && k.metadata.at) || k.name.slice(4, 28), by: (k.metadata && k.metadata.by) || "" })).sort((a, b) => b.at.localeCompare(a.at));
 }
+// версия расписания в Durable Object (см. Stats.stateCas); без привязки STATS — проверки нет, как раньше
+async function stateCas(env, expect, next, force) {
+  if (!env.STATS) return { ok: true };
+  try { return await statsObj(env).stateCas(expect || "", next, !!force); } catch (e) { return { ok: true }; }
+}
+async function stateVer(env) {
+  if (!env.STATS) return null;
+  try { return await statsObj(env).stateVer(); } catch (e) { return null; }
+}
+// изменения из שחף, которые редактор удалил или поправил, синхронизация больше не возвращает:
+// их id (sh:дата:урок:вид) — в st.shHide, пока дата не прошла
+function shHideOf(prev, next) {
+  const today = israelDate(0);
+  const hide = new Set(((prev && prev.shHide) || []).filter((id) => String(id).slice(3, 13) >= today));
+  if (!prev) return [...hide];
+  const byId = new Map(next.changes.map((c) => [String(c.id), c]));
+  for (const c of prev.changes) {
+    if (!String(c.id).startsWith("sh:") || c.date < today) continue;
+    const n = byId.get(c.id);
+    if (!n) { hide.add(c.id); continue; }
+    if (sig(n) !== sig(c)) { hide.add(c.id); n.id = "ed:" + c.id.slice(3); } // поправил — теперь это изменение редактора
+  }
+  return [...hide];
+}
 async function restoreBackup(env, id) {
   if (typeof id !== "string" || !id.startsWith("bak:")) return json({ error: "bad_id" }, 400);
   const raw = await env.DB.get(id);
@@ -355,6 +379,7 @@ async function restoreBackup(env, id) {
   await backup(env, cur, "restore");
   const st = stripSecret(JSON.parse(raw));
   st.updatedAt = new Date().toISOString();
+  await stateCas(env, null, st.updatedAt, true);
   await env.DB.put("state", JSON.stringify(st));
   return json({ ok: true, updatedAt: st.updatedAt });
 }
@@ -371,10 +396,16 @@ async function saveData(req, env, ctx) {
   const prevRaw = await env.DB.get("state");
   const prev = prevRaw ? JSON.parse(prevRaw) : null;
   // кто-то другой успел сохранить раньше
-  if (prev && body.base && prev.updatedAt !== body.base) return json({ error: "conflict", updatedAt: prev.updatedAt }, 409);
+  // (если версия есть в Durable Object — сверяем с ней: KV мог отдать старую копию)
+  const ver = await stateVer(env);
+  if (body.base && (ver ? ver !== body.base : prev && prev.updatedAt !== body.base)) return json({ error: "conflict", updatedAt: ver || prev.updatedAt }, 409);
 
   stripSecret(next);
+  next.shHide = shHideOf(prev, next);
   next.updatedAt = new Date().toISOString();
+  // последняя версия — в Durable Object: KV мог отдать старую копию, и тогда проверка выше её не заметит
+  const cas = await stateCas(env, body.base || (prev && prev.updatedAt), next.updatedAt);
+  if (!cas.ok) return json({ error: "conflict", updatedAt: cas.cur }, 409);
   await backup(env, prevRaw, "editor");
   await env.DB.put("state", JSON.stringify(next));
 
@@ -1508,6 +1539,20 @@ export class Stats extends DurableObject {
     const pcols = this.sql.exec("PRAGMA table_info(pals)").toArray().map((c) => c.name);
     if (!pcols.includes("keep")) this.sql.exec("ALTER TABLE pals ADD COLUMN keep TEXT");
     if (!pcols.includes("keep_at")) this.sql.exec("ALTER TABLE pals ADD COLUMN keep_at TEXT");
+    // версия расписания (updatedAt ключа KV "state"): KV в другом месте может минуту отдавать старую копию,
+    // а здесь — всегда последняя; синхронизация с שחף и публикация редактора пишут только «поверх» неё (stateCas)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID");
+  }
+  stateVer() {
+    const r = this.sql.exec("SELECT v FROM meta WHERE k = 'state'").toArray()[0];
+    return r ? r.v : null;
+  }
+  // записать новую версию, только если сейчас expect (или версии ещё нет); force — без проверки (восстановление копии)
+  stateCas(expect, next, force) {
+    const cur = this.stateVer();
+    if (!force && cur && cur !== expect) return { ok: false, cur };
+    this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('state', ?)", next);
+    return { ok: true };
   }
   palSave(dev, cls, grp, at) {
     const old = this.sql.exec("SELECT code FROM pals WHERE dev = ?", dev).toArray()[0];
@@ -2756,8 +2801,17 @@ async function syncShahaf(env, ctx, opt) {
   const st = JSON.parse(raw);
   const hadSecret = "codeHash" in st;
   stripSecret(st);
+  // KV отдал старую копию (редактор только что опубликовал) — пропускаем, через 5 минут будет свежая
+  // (версия застряла впереди KV дольше 10 минут — например, запись в KV не удалась — выравниваем по KV)
+  const ver = await stateVer(env);
+  if (ver && st.updatedAt !== ver) {
+    if (!(Date.parse(ver) < Date.now() - 600e3)) return { status: "stale" };
+    await stateCas(env, null, st.updatedAt, true);
+  }
+  const baseAt = st.updatedAt;
   const migrated = applyMigrations(st) || hadSecret;
   const today = israelDate(0);
+  const shHide = new Set(st.shHide || []);
   const letter = (st.classes[0] && st.classes[0].letter) || "י";
   const get = async (q) => {
     const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
@@ -2815,6 +2869,7 @@ async function syncShahaf(env, ctx, opt) {
         report.matched++;
         for (const l of ls) {
           const id = "sh:" + it.date + ":" + l.id + ":" + it.type;
+          if (shHide.has(id)) continue; // редактор удалил или поправил
           const ch = { id, date: it.date, lessonId: l.id, type: it.type };
           if (it.room) ch.room = it.room;
           if (it.type !== "cancel" && it.type !== "room") ch.note = it.note;
@@ -2850,6 +2905,8 @@ async function syncShahaf(env, ctx, opt) {
     st.changes = next;
     if (nextEvents) st.events = nextEvents;
     st.updatedAt = new Date().toISOString();
+    // пока читали שחף, редактор опубликовал — его версию не затираем, проверим в следующий раз
+    if (!(await stateCas(env, baseAt, st.updatedAt)).ok) return { ...report, status: "busy" };
     await backup(env, raw, "shahaf");
     await env.DB.put("state", JSON.stringify(st));
     const fresh = newChanges(prev, st);
