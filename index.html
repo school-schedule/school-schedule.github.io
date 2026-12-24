@@ -571,7 +571,7 @@ html[data-look="p2"] .toast{background:#0D0D0D;border:1px solid rgba(255,255,255
 .wtop{align-self:stretch;display:flex;justify-content:flex-end;margin-top:-14px}
 .wtop .langs{transform:scale(.85);transform-origin:var(--wtop-o,left) center}
 [dir="ltr"] .wtop{--wtop-o:right}
-.wgrid{width:100%;max-width:360px;margin:10px 0 4px}
+.wgrid,.wletters{width:100%;max-width:360px;margin:10px 0 4px}.letters.wletters{grid-template-columns:repeat(3,1fr)}
 .wgrid .choice{font-size:19px}
 .wlinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
 .wlinks .link{min-height:44px;font-size:15px;opacity:.75}
@@ -2092,7 +2092,10 @@ function sheetSave(){
     var he=val('shHe'),en=val('shEn');if(!he&&!en){sh.err=true;render();return;}
     var list=sh.kind==='subject'?st.subjects:st.groups;
     var o=sh.id?byId(list,sh.id):null;
-    if(!o){o={id:uid()};if(sh.kind==='group')o.subjectId=sh.sub;list.push(o);}
+    if(!o){o={id:uid()};if(sh.kind==='group'){o.subjectId=sh.sub;
+      // новая группа — только тем классам, у которых этот предмет уже есть (иначе группу י׳ увидели бы י״א и י״ב)
+      var sib=st.groups.filter(function(g){return g.subjectId===sh.sub;}),ex=sib.length?st.classes.filter(function(c){return !sib.some(function(g){return groupFitsCls(g,c.id);});}).map(function(c){return c.id;}):[];
+      if(ex.length)o.exceptClasses=ex;}list.push(o);}
     o.he=he||en;o.en=en;o.ru=val('shRu');if(sh.kind==='group'){o.teacher=val('shTeacher');var cv=val('shCls');if(cv)o.classId=cv;else delete o.classId;}if(sh.kind==='subject'){var mc=document.getElementById('shMulti');o.multi=!!(mc&&mc.checked);var oc=document.getElementById('shOpen');if(oc&&oc.checked)o.open=true;else delete o.open;}
   }
   ui.sheet=null;ui.delArm=false;dirty=true;render();
@@ -2124,6 +2127,7 @@ function loadRemote(){
     if(ui.screen==='editor'&&dirty)return;
     STATE=d;sSet('localStorage','sched.data',d);
     if(ui.screen==='editor'&&!dirty)draft=clone(STATE);
+    if(ui.screen==='welcome'&&betaMove())firstScreen();
     if(ui.screen==='day'&&!prefsValid())startSetup();
     render();syncPush();
   }).catch(function(){});
@@ -2174,8 +2178,13 @@ function sendSub(sub,force){
   var j=sub.toJSON?sub.toJSON():sub;
   return fetch(pushApi()+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(BETA?{subscription:j,beta:{c:betaKey(),t:betaTeachers()},lang:prefs.lang}:{subscription:j,classId:prefs.classId,groups:myGroupIds(),lang:prefs.lang})})
-  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);if(!BETA&&window.skedyOldPushOff)skedyOldPushOff('sched',API);});
+  .then(function(r){if(!r.ok)throw new Error('subscribe');sSet('localStorage','sched.pushsig',sig);if(!BETA){if(window.skedyOldPushOff)skedyOldPushOff('sched',API);betaPushOff();}});
 }
+// перешёл сюда из беты (/preview/) с тем же классом — отписать подписку беты, иначе приходило бы по два уведомления
+function betaPushOff(){var p=sGet('localStorage','skedyP.prefs');if(!p||p.classId!==prefs.classId)return;
+  navigator.serviceWorker.getRegistration('/preview/').then(function(r){if(!r||!/\/preview\/$/.test(r.scope))return;
+    return r.pushManager.getSubscription().then(function(s){if(!s)return;
+      return fetch(API+'/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})}).then(function(x){if(x.ok)return s.unsubscribe();});});}).catch(function(){});}
 function swReady(){return navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;});}
 function enablePush(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
@@ -2301,15 +2310,24 @@ function slideAll(){
 }
 function firstStep(){return STATE.classes.length===1?1:0;}
 // кто ещё ни разу не выбирал класс — приветственный экран, иначе сразу выбор (не хватает шага)
-function firstScreen(){if(prefsValid())ui.screen='day';else if(prefs.classId)startSetup();else ui.screen='welcome';}
+// кто пользовался бетой י״א/י״ב (/preview/, память skedyP.* на этом же сайте) и ещё не выбирал класс здесь — берём выбор оттуда:
+// id классов и групп те же. Работает, как только классы появились в данных с сервера
+function betaMove(){if(BETA||prefs.classId)return false;var p=sGet('localStorage','skedyP.prefs');
+  if(!p||!p.classId||!byId(STATE.classes,p.classId))return false;
+  prefs.classId=p.classId;prefs.groups=p.groups||{};if(p.lang&&T[p.lang])prefs.lang=p.lang;sSet('localStorage','sched.prefs',prefs);return true;}
+function firstScreen(){betaMove();if(prefsValid())ui.screen='day';else if(prefs.classId)startSetup();else ui.screen='welcome';}
 function renderWelcome(){
   var cl=STATE.classes.slice().sort(function(a,b){return gradeIdx(a.letter)-gradeIdx(b.letter)||(a.num||0)-(b.num||0);});
-  var grid=cl.length>1&&cl.length<=16;
+  // несколько параллелей — сначала параллель, потом её классы
+  var gs=GRADES.filter(function(g){return cl.some(function(c){return c.letter===g.k;});}),many=gs.length>1;
+  if(many)cl=cl.filter(function(c){return c.letter===ui.tmpLetter;});
+  var grid=many||(cl.length>1&&cl.length<=16);
   var h='<div class="welcome"><div class="wtop">'+langSwitch()+'</div><div class="wlogo">'+LOGO.replace('width="36" height="36"','width="88" height="88"')+'</div>';
   h+='<h1>'+esc(t('app'))+'</h1><p class="sub">'+esc(t(grid?'welcomePick':'welcomeSub'))+'</p>';
   // классы сразу на экране: нажал свой — и к выбору групп
-  if(grid){h+='<div class="grid4 wgrid">';cl.forEach(function(c){h+='<button class="choice" dir="rtl" data-act="welcomeClass" data-id="'+esc(c.id)+'">'+esc(nm(c))+'</button>';});h+='</div>';}
-  else h+='<button class="primary wbig" data-act="welcomeGo">'+esc(t('chooseClassBtn'))+'</button>';
+  if(many){h+='<div class="letters wletters">';gs.forEach(function(g){h+='<button class="choice'+(ui.tmpLetter===g.k?' on':'')+'" data-act="pickLetter" data-l="'+g.k+'" aria-pressed="'+(ui.tmpLetter===g.k)+'">'+esc(gradeLabel(g))+'</button>';});h+='</div>';}
+  if(grid&&cl.length){h+='<div class="grid4 wgrid">';cl.forEach(function(c){h+='<button class="choice" dir="rtl" data-act="welcomeClass" data-id="'+esc(c.id)+'">'+esc(nm(c))+'</button>';});h+='</div>';}
+  else if(!grid)h+='<button class="primary wbig" data-act="welcomeGo">'+esc(t('chooseClassBtn'))+'</button>';
   if(isStandalone()&&API)h+='<div class="wcode">'+(platform()==='ios'&&window.skedyMvHtml?skedyMvHtml('paste',prefs.lang,'sched'):'')+'<label for="wCode" style="margin-top:14px">'+esc(t('wCodeQ'))+'</label><div class="row"><input class="input code6" id="wCode" maxlength="12" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" dir="ltr" placeholder="12345" value="'+esc(ui.wcode||'')+'"><button class="primary" data-act="welcomeCode"'+(ui.wcodeBusy?' disabled':'')+'>'+esc(t('next'))+'</button></div></div>';
   h+='<div class="wlinks">';
   if(!isStandalone())h+='<button class="link" data-act="install">📲 '+esc(t('install'))+'</button>';

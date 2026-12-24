@@ -1,6 +1,6 @@
 # Skedy (formerly המערכת שלי)
 
-A personal school timetable for 10th grade (שכבת י׳) students, live at **https://skedy.org/** (the old address school-schedule.github.io still works and moves you over).
+A personal school timetable for high-school students (grades 10–12, י׳–י״ב), live at **https://skedy.org/** (the old address school-schedule.github.io still works and moves you over).
 
 Each student picks their class and groups once (math, English, majors, …) and from then on sees only their own lessons for the day, already updated with cancellations, room changes, tests and exams.
 
