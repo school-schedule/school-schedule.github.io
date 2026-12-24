@@ -662,6 +662,7 @@ html[data-look="p2"] .overlay{background:rgba(0,0,0,.55)}
 .choice,.primary,.secondary,.chip,.icon-btn,.pill,.acts button,.link,.installbtn,.rowbtn,.danger{transition:transform .35s cubic-bezier(.34,1.5,.64,1)}
 .choice:active,.primary:active,.secondary:active,.chip:active,.icon-btn:active,.pill:active,.acts button:active,.link:active,.installbtn:active,.rowbtn:active,.danger:active{transform:scale(.95);transition-duration:.1s}
 @media (prefers-reduced-motion:reduce){.choice:active,.primary:active,.secondary:active,.chip:active,.icon-btn:active,.pill:active,.acts button:active,.link:active,.installbtn:active,.rowbtn:active,.danger:active{transform:none}}
+.lessons.xt{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1075,7 +1076,7 @@ function renderDay(){
      '<button class="icon-btn" data-act="day" data-n="1" aria-label="'+esc(t('nextDay'))+'">'+chev(1)+'</button></div>';
   var sun=addDays(d,-wd);
   h+='<div class="strip" data-slide="days"><span class="slider" aria-hidden="true"></span>';
-  for(var i=0;i<5;i++){var di=addDays(sun,i),off=dayOff(di);var hasCh=!off&&studentLessons(di).some(function(x){return x.ch.length;});
+  for(var i=0;i<5;i++){var di=addDays(sun,i),off=dayOff(di);var hasCh=xTests(di).length||!off&&studentLessons(di).some(function(x){return x.ch.length;});
     h+='<button class="chip'+(di===d?' on':'')+(di===today?' today':'')+(off?' off':'')+'" data-act="goto" data-d="'+di+'">'+(hasCh?'<span class="dot"></span>':'')+'<b>'+esc(DAYS_S[prefs.lang][i])+'</b></button>';}
   h+='</div>';
   // бета (только в пробнике י״א/י״ב, BETA=true там): плашка ведёт в чат поддержки, ✕ — прячет на 3 дня
@@ -1089,6 +1090,7 @@ function renderDay(){
   var dOff=dayOff(d);
   var dEvs=eventsFor(d).filter(function(e){return !(e.off&&!e.from);});
   dEvs.forEach(function(e){h+='<div class="notice">📅 <bdi>'+esc(e.text)+'</bdi>'+[evWhen(e),e.room?esc(t('room')+' '+e.room):''].filter(Boolean).map(function(x){return ' · <bdi>'+x+'</bdi>';}).join('')+'</div>';});
+  var xs=xTests(d);if(xs.length)h+='<ul class="lessons xt">'+xs.map(function(x){return lessonCard(x.l,x.ch,null,null,null,x.l.xto);}).join('')+'</ul>';
   if(wd===6){h+='<div class="empty"><div class="big">'+esc(t('shabbat'))+'</div></div>';}
   else if(dOff){h+='<div class="empty"><div class="big">'+esc(t('noSchool'))+'</div><div class="ev"><bdi>'+esc(dOff.text)+'</bdi></div></div>';}
   else{
@@ -1135,18 +1137,27 @@ function renderDay(){
   return h;
 }
 // контрольные и экзамены ученика на 3 недели вперёд, по дням
+// контрольные не в часы урока (STATE.xtests, пишет Worker): класс из cls и урок этого учителя (auds — класс или своя группа).
+// Вид — как урок с контрольной; l.xto — последний урок
+function xItem(x){var m=0;STATE.periods.forEach(function(p){m=Math.max(m,p.n);}); // позже последнего звонка — до него
+  return {x:1,l:{id:x.id,period:Math.min(x.from,m),xto:Math.min(x.to,m),subjectId:x.subjectId||'',teacher:x.teacher,room:x.room||''},ch:[{type:x.type,note:x.note||''}]};}
+function xCov(xs,y){return y.ch.some(function(c){return (c.type==='test'||c.type==='exam')&&xs.some(function(x){var a=x.l;return x.ch[0].type===c.type&&x.ch[0].note===(c.note||'')&&y.l.period>=a.period&&y.l.period<=a.xto&&normT(a.teacher)===normT(y.l.teacher);});});}
+function xTests(date){var gs=prefs.groups||{},gids=[];for(var k in gs)gids=gids.concat(gs[k]||[]);
+  return (STATE.xtests||[]).filter(function(x){return x.date===date&&x.cls.indexOf(prefs.classId)>=0&&x.auds.some(function(a){return a.type==='class'?a.id===prefs.classId:gids.indexOf(a.id)>=0;});}).map(xItem);}
+// все контрольные дня: уроки с контрольной и контрольные не в часы урока (урок внутри такой — не повторяем)
+function dayTests(date){var xs=xTests(date);return (wday(date)>=5||dayOff(date)?[]:studentLessons(date)).filter(function(x){return testKind(x)&&!xCov(xs,x);}).concat(xs).sort(function(a,b){return a.l.period-b.l.period;});}
 function testKind(x){var k='';x.ch.forEach(function(c){if(c.type==='test'||c.type==='exam')k=c.type;});return k;}
 // уроки одного предмета подряд с одной и той же контрольной — один блок (одна длинная контрольная, а не две)
 function testBlocks(items){var out=[];
   items.forEach(function(x){var k=testKind(x),b=out[out.length-1];
-    if(b&&k&&b.k===k&&b.s===x.l.subjectId&&x.l.period>=b.last&&x.l.period<=b.last+1){b.last=x.l.period;b.items.push(x);}
-    else out.push({k:k,s:x.l.subjectId,last:x.l.period,items:[x]});});
+    if(b&&k&&!x.x&&!b.x&&b.k===k&&b.s===x.l.subjectId&&x.l.period>=b.last&&x.l.period<=b.last+1){b.last=x.l.period;b.items.push(x);}
+    else out.push({k:k,s:x.l.subjectId,last:x.l.xto||x.l.period,x:x.x,items:[x]});});
   return out;}
 // from — с какого дня (по умолчанию сегодня), days — на сколько дней вперёд
 function upcomingTests(from,days){
   var d=from||todayISO(),end=addDays(d,days||21),out=[];
-  for(;d<=end;d=addDays(d,1)){if(wday(d)>=5||dayOff(d))continue;
-    var its=studentLessons(d).filter(function(x){return x.ch.some(function(c){return c.type==='test'||c.type==='exam';});});
+  for(;d<=end;d=addDays(d,1)){
+    var its=dayTests(d);
     if(its.length)out.push({date:d,items:its});}
   return out;
 }
@@ -1270,7 +1281,7 @@ function lessonCard(l,ch,mark,extraTags,after,toP){
   });
   var hue=0,hn=String(s?s.he:'');for(var hi=0;hi<hn.length;hi++)hue=(hue*31+hn.charCodeAt(hi))%997;hue=Math.round((hue*137.508)%360);
   return '<li class="lesson '+esc(cls.join(' '))+'" style="--hue:'+hue+'"'+(ch.some(function(c){return c.type==='cancel';})?' data-act="cheer"':'')+'><div class="num'+(span?' span':'')+'">'+esc(span?l.period+'–'+toP:l.period)+'</div><div class="body">'+
-    '<div class="r1"><span class="subj">'+esc(nm(s))+'</span><span class="time">'+esc(pt)+'</span></div>'+
+    '<div class="r1"><span class="subj">'+esc(nm(s)||(l.xto?t(ch[0].type):''))+'</span><span class="time">'+esc(pt)+'</span></div>'+
     '<div class="r2">'+(l.teacher||tchHtml?'<span class="tch">'+tchHtml+'</span>':'')+(l.room||ch.some(function(c){return c.type==='room'||(c.type==='sub'&&c.room);})?'<span class="room"'+(window.SkedyMap&&ui.screen!=='editor'?SkedyMap.attr(rNow):'')+'>'+(/^חדר/.test(l.room||'')?'':esc(t('room'))+' ')+roomHtml+'</span>':'')+'</div>'+
     (tags?'<div class="tags">'+tags+'</div>':'')+(after||'')+'</div></li>';
 }
@@ -1501,7 +1512,7 @@ function recapData(ym){
   for(;d.slice(0,7)===ym&&d<end;d=addDays(d,1)){
     if(wday(d)>=5||dayOff(d))continue;
     var dl=studentLessons(d);
-    r.tests+=testBlocks(dl.filter(function(x){return testKind(x);})).length;
+    r.tests+=testBlocks(dayTests(d)).length;
     dl.forEach(function(x){
       var sb=nm(byId(STATE.subjects,x.l.subjectId));
       if(x.ch.some(function(c){return c.type==='cancel';})){r.cancel++;r.cancelBy[sb]=(r.cancelBy[sb]||0)+1;return;}
