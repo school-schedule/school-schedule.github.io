@@ -174,6 +174,7 @@ bdi{unicode-bidi:isolate}
 .pmb{margin-top:8px;padding-top:6px;border-top:1px solid rgba(198,255,0,.25)}.pmb>small{display:block;color:var(--muted)}
 .prdone{opacity:.55}
 .pmsoon{display:block;width:100%;text-align:start;font:inherit;font-size:14px}
+.lessons.xt{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -349,14 +350,23 @@ function ttOff(date,g){var so=schoolOff(date),r=so?[{date:date,text:nm(so[2]),of
   return r.concat(TTCH.off.filter(function(o){return date>=o.date&&date<=(o.to||o.date);}).map(function(o){var all=!o.g.length,hit=all||(g&&o.g.indexOf(g)>=0);
     return {date:date,text:o.text+(all||hit?'':' · '+o.g.map(function(x){return GR[x]||x;}).join(', ')),off:hit};}));}
 function dayOff(date){var e=eventsFor(date).filter(function(x){return x.off&&!x.from;});return e.length?e[0]:null;}
+// контрольные не в часы урока (STATE.xtests, пишет Worker): класс из cls и урок этого учителя (auds — класс или своя группа).
+// Вид — как урок с контрольной; l.xto — последний урок
+function xItem(x){var m=0;STATE.periods.forEach(function(p){m=Math.max(m,p.n);}); // позже последнего звонка — до него
+  return {x:1,l:{id:x.id,period:Math.min(x.from,m),xto:Math.min(x.to,m),subjectId:x.subjectId||'',teacher:x.teacher,room:x.room||''},ch:[{type:x.type,note:x.note||''}]};}
+function xCov(xs,y){return y.ch.some(function(c){return (c.type==='test'||c.type==='exam')&&xs.some(function(x){var a=x.l;return x.ch[0].type===c.type&&x.ch[0].note===(c.note||'')&&y.l.period>=a.period&&y.l.period<=a.xto&&normT(a.teacher)===normT(y.l.teacher);});});}
+// учителю — его контрольные, в «Моём классе» — контрольные класса; x.aud — для кого
+function xTests(date,cid){var me=normT(prefs.teacher);return (STATE.xtests||[]).filter(function(x){return x.date===date&&(cid?x.cls.indexOf(cid)>=0:normT(x.teacher)===me);}).map(function(x){var o=xItem(x);o.aud=[cid?x.teacher:evWho(x.cls)];return o;});}
 function kind(x){var k='';x.ch.forEach(function(c){if(c.type==='test'||c.type==='exam')k=c.type;});return k;}
 // контрольная одного предмета на несколько уроков подряд — одна карточка
 function blocks(items){var out=[];items.forEach(function(x){var k=kind(x),b=out[out.length-1];
-  if(b&&k&&b.k===k&&b.s===x.l.subjectId&&x.l.period>=b.last&&x.l.period<=b.last+1){b.last=x.l.period;}
-  else out.push({k:k,s:x.l.subjectId,last:x.l.period,x:x});});return out;}
+  if(b&&k&&!x.x&&!b.x.x&&b.k===k&&b.s===x.l.subjectId&&x.l.period>=b.last&&x.l.period<=b.last+1){b.last=x.l.period;}
+  else out.push({k:k,s:x.l.subjectId,last:x.l.xto||x.l.period,x:x});});return out;}
 function upcomingTests(from,days){var d=from||todayISO(),end=addDays(d,days||21),out=[];
-  for(;d<=end;d=addDays(d,1)){if(wday(d)>=5||dayOff(d))continue;
-    var its=myLessons(d).filter(function(x){return kind(x);});if(its.length)out.push({date:d,items:blocks(its)});}
+  for(;d<=end;d=addDays(d,1)){var xs=xTests(d);
+    // свой урок внутри такой контрольной отдельно не показываем
+    xs.forEach(function(x){x.l.teacher=prefs.teacher;});
+    var its=(wday(d)>=5||dayOff(d)?[]:myLessons(d)).filter(function(x){return kind(x)&&!xCov(xs,{ch:x.ch,l:{period:x.l.period,teacher:prefs.teacher}});}).concat(xs).sort(function(a,b){return a.l.period-b.l.period;});if(its.length)out.push({date:d,items:blocks(its)});}
   return out;}
 
 /* ---------- data from server ---------- */
@@ -492,6 +502,7 @@ function freeRooms(date,p){
   // изменения, которые знает Skedy: другой кабинет, событие в кабинете
   (STATE.changes||[]).forEach(function(c){if(c.date!==date||c.type!=='room'||!c.room)return;var l=byId(STATE.lessons,c.lessonId);if(l&&l.period===p)taken[c.room]=1;});
   (STATE.events||[]).forEach(function(e){if(e.date===date&&e.room&&e.from&&p>=e.from&&p<=e.to)taken[e.room]=1;});
+  (STATE.xtests||[]).forEach(function(x){if(x.date===date&&x.room&&p>=x.from&&p<=x.to)taken[x.room]=1;});
   if(TTCH)TTCH.ch.forEach(function(c){if(c.date===date&&c.p===p&&(c.type==='room'||c.type==='sub')&&c.room)taken[c.room]=1;});
   return Object.keys(ROOMS.rooms).filter(function(r){return !(ROOMS.rooms[r][wd]&(1<<p))&&!taken[r];});
 }
@@ -699,7 +710,7 @@ function card(x,mark,after,toP){
     else tags+='<span class="tag '+esc(c.type)+'">'+esc(t(c.type==='cancel'?'cancelled':c.type))+(c.note?': <bdi>'+esc(c.note)+'</bdi>':'')+'</span>';});
   var p=per(l.period),pe=toP&&toP>l.period?per(toP):null,time=p?(p.start+'–'+(pe||p).end):'';
   return '<li class="lesson '+esc(cls.join(' '))+'"><div class="num">'+esc(pe?l.period+'–'+toP:l.period)+'</div><div class="body">'+
-    '<div class="r1"><span class="subj">'+esc(nm(s))+'</span><span class="time">'+esc(time)+'</span></div>'+
+    '<div class="r1"><span class="subj">'+esc(nm(s)||(l.xto?t(x.ch[0].type):''))+'</span><span class="time">'+esc(time)+'</span></div>'+
     '<div class="r2"><span class="aud"><bdi>'+esc(x.aud.join(', '))+'</bdi></span>'+(l.room||x.ch.some(function(c){return c.type==='room';})?'<span'+(window.SkedyMap?SkedyMap.attr(rNow):'')+'>'+(/^חדר/.test(l.room||'')?'':esc(t('room'))+' ')+'<bdi>'+roomHtml+'</bdi></span>':'')+'</div>'+
     (tags?'<div class="tags">'+tags+'</div>':'')+(after||'')+'</div></li>';
 }
@@ -719,6 +730,7 @@ function renderDay(){
   if(d===schoolDay(today)||d===today){var nx=pmMine(addDays(d,1),addDays(today,14))[0];if(nx)h+='<button class="notice plain small pmsoon" data-act="tab" data-id="pm">👪 '+esc(t('pmSoon'))+': <bdi>'+esc(nx.title||t('pmDef'))+'</bdi> · '+esc(DAYS[prefs.lang][wday(nx.date)]+', '+fmtDate(nx.date))+' · <bdi dir="ltr">'+esc(nx.from)+'</bdi></button>';}
   var off=cm?classEvents(d).some(function(e){return e.off&&!e.from;}):dayOff(d);
   (cm?classEvents(d):eventsFor(d)).forEach(function(e){h+='<div class="notice"><bdi>'+esc(e.text)+'</bdi>'+(!cm&&e.who?' · <bdi>'+esc(e.who)+'</bdi>':'')+(e.from?' · '+esc(e.from===e.to?t('period')+' '+e.from:t('periods')+' '+e.from+'–'+e.to):'')+(e.room?' · <bdi>'+esc(e.room)+'</bdi>':'')+'</div>';});
+  var xs=cm&&!classCid()?[]:xTests(d,cm?classCid():'');if(xs.length)h+='<ul class="lessons xt">'+xs.map(function(x){return card(x,'','',x.l.xto);}).join('')+'</ul>';
   if(off)return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
   var ls=cm?classLessons(d):myLessons(d);
   if(!ls)return h+'<div class="empty">'+esc(t('loading'))+'</div>';

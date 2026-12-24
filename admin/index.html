@@ -418,13 +418,17 @@ function testsList(){
   var today=iso(new Date()),out=[],seen={};
   var add=function(x){var k=[x.date,x.p,x.s,x.t].join('|');if(seen[k])return;seen[k]=1;out.push(x);};
   D.ch.forEach(function(c){if(c.type==='test'&&c.date>=today)add({date:c.date,p:c.p,s:c.s,t:c.t||'',c:c.c,note:c.note||'',src:'a'});});
-  var st=D.sk;if(st)(st.changes||[]).forEach(function(c){if((c.type!=='test'&&c.type!=='exam')||c.date<today)return;var l=skId(st.lessons,c.lessonId);if(!l)return;
+  // контрольные не в часы урока (xtests); уроки внутри них отдельно не показываем
+  var st=D.sk,xs=((st&&st.xtests)||[]).filter(function(x){return x.date>=today;});
+  xs.forEach(function(x){var sub=skId(st.subjects,x.subjectId);out.push({date:x.date,p:x.from,xto:x.to,s:sub?sub.he:'',t:x.teacher,c:st.classes.filter(function(c){return x.cls.indexOf(c.id)>=0;}).map(function(c){return LG[c.letter]+'-'+c.num;}),note:x.note||'',exam:x.type==='exam',src:'s'});});
+  if(st)(st.changes||[]).forEach(function(c){if((c.type!=='test'&&c.type!=='exam')||c.date<today)return;var l=skId(st.lessons,c.lessonId);if(!l)return;
+    if(xs.some(function(x){return x.date===c.date&&x.type===c.type&&x.note===(c.note||'')&&l.period>=x.from&&l.period<=x.to&&nrmT(x.teacher)===nrmT(l.teacher);}))return;
     var sub=skId(st.subjects,l.subjectId);add({date:c.date,p:l.period,s:sub?sub.he:'',t:l.teacher||'',c:skKeys(st,l.aud),note:c.note||'',exam:c.type==='exam',src:'s'});});
   out.sort(function(a,b){return a.date.localeCompare(b.date)||a.p-b.p||a.s.localeCompare(b.s,'he');});
   // несколько уроков подряд с одной контрольной — одна строка «уроки 3–4»
   var m=[];out.forEach(function(x){var b=m[m.length-1];
-    if(b&&b.date===x.date&&b.s===x.s&&b.t===x.t&&b.note===x.note&&b.c.join()===x.c.join()&&x.p===b.to+1){b.to=x.p;return;}
-    x.to=x.p;m.push(x);});
+    if(b&&!x.xto&&!b.xto&&b.date===x.date&&b.s===x.s&&b.t===x.t&&b.note===x.note&&b.c.join()===x.c.join()&&x.p===b.to+1){b.to=x.p;return;}
+    x.to=x.xto||x.p;m.push(x);});
   return m;}
 function testsView(){
   var g=prefs.sel.tests||0,h='<h1>'+esc(t('tests'))+'</h1><p class="sub">'+esc(t('testsNote'))+'</p><div class="chips">';
@@ -436,7 +440,7 @@ function testsView(){
   ls.forEach(function(x,i){
     if(x.date!==day){day=x.date;h+='<div class="tday">'+esc(t('days')[parseD(x.date).getDay()]||'')+' '+esc(fmtD(x.date))+'</div>';}
     h+='<button class="trow" data-act="tjump" data-i="'+i+'" data-g="'+g+'"><span class="pn">'+esc(t('period'))+' '+(x.to>x.p?x.p+'–'+x.to:x.p)+'</span>'+
-      '<b>'+esc(trS(x.s))+'</b>'+(x.exam?'<span class="tag test">'+esc(t('exam'))+'</span>':'')+
+      '<b>'+esc(trS(x.s)||t('exam'))+'</b>'+(x.exam?'<span class="tag test">'+esc(t('exam'))+'</span>':'')+
       '<span class="mt"><bdi>'+esc(x.t||'—')+'</bdi> · <bdi>'+esc(audLabel(x.c))+'</bdi>'+(x.note?' · <bdi>'+esc(x.note)+'</bdi>':'')+'</span>'+
       (x.src==='s'?'<span class="src">'+esc(t('fromSk'))+'</span>':'')+'</button>';});
   return h;}
