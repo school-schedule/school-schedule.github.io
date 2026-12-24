@@ -50,6 +50,8 @@ function json(obj, status = 200) {
   });
 }
 
+// id класса: c1…c12 — י׳, c11_1… — י״א, c12_1… — י״ב
+const CLASS_ID = /^c\d{1,2}(_\d{1,2})?$/;
 const ALIAS = { "/hi": "/ping", "/devices": "/stats", "/note": "/report", "/notes": "/reports", "/notes/delete": "/reports/delete" };
 
 export default {
@@ -60,15 +62,16 @@ export default {
     // cron каждые 5 минут: в :00 — контрольные (раз в час), в 3:15 UTC — события (раз в сутки),
     // в остальное время — отмены и кабинеты (по отдельности, чтобы уложиться в 10 мс процессора бесплатного тарифа)
     const opt = min < 5 ? { exams: true } : min >= 15 && min < 20 && at.getUTCHours() === 3 ? { events: true } : { changes: true };
+    const pages = new Map(); // страницы שחף этого запуска: у י״א/י״ב их читают и основная синхронизация, и бета
     try {
-      await syncShahaf(env, ctx, opt);
+      await syncShahaf(env, ctx, opt, pages);
     } catch (e) {
       // ошибку сохраняем, чтобы её было видно по адресу /shahaf
       await env.DB.put("shahaf:last", JSON.stringify({ status: "error", error: String((e && e.message) || e), at: new Date().toISOString() }));
     }
     // бета י״א/י״ב (пробник /preview/): отдельно и после основной синхронизации — её ошибка не мешает י׳
     try {
-      const rep = await syncBeta(env, opt);
+      const rep = await syncBeta(env, opt, pages);
       // отчёт раз в час (бережём лимит записей KV), его видно по адресу /beta/last
       if (opt.exams) await env.DB.put("beta:last", JSON.stringify({ status: "ok", at: new Date().toISOString(), ...rep }));
     } catch (e) {
@@ -231,7 +234,7 @@ export default {
         return json(await syncBeta(env, { changes: true, exams: true, events: true }));
       }
       // проверка без кода: какие привязки подключены в Cloudflare
-      if (path === "/") return json({ ok: true, app: "skedy", db: !!env.DB, limiter: !!env.LIMITER, stats: !!env.STATS, pushq: !!env.PUSHQ });
+      if (path === "/") return json({ ok: true, app: "skedy", grades: true, db: !!env.DB, limiter: !!env.LIMITER, stats: !!env.STATS, pushq: !!env.PUSHQ });
       return json({ error: "not_found" }, 404);
     } catch (e) {
       return json({ error: "server", message: String((e && e.message) || e) }, 500);
@@ -915,7 +918,7 @@ async function pmNotify(env, list) {
     if (o.ap) { if (cids.length) ds.push({ k: o.date + "|00|ap", date: o.date, type: "ap", period: 0, aud: { type: "pm" }, cids, time: "", name: { he: ttl, en: ttl, ru: ttl }, room: "", note: "", who: "", due: o.due || "" }); continue; }
     const base = { k: o.date + "|00|" + o.from, date: o.date, type: "pm", period: 0, aud: { type: "pm" }, time: o.from + (o.to ? "–" + o.to : ""),
       name: { he: ttl, en: ttl, ru: ttl }, room: o.room || "", note: o.note || "" };
-    // родителям детей из этих классов (пока только י׳ — классы Skedy)
+    // родителям детей из этих классов (классы Skedy)
     if (cids.length) ds.push({ ...base, cids, who: o.t || "" });
     // учителю собрания (Skedy Teachers): вместо имени учителя — для кого собрание
     if (o.t) ds.push({ ...base, cids: [], t: normName(o.t),
@@ -1152,7 +1155,7 @@ async function subscribe(req, env) {
   try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad_json" }, 400); }
   const s = b && b.subscription;
   if (!validSubscription(s)) return json({ error: "bad_subscription" }, 400);
-  const classes = /^c\d{1,2}$/;
+  const classes = CLASS_ID;
   if (b.classId && !classes.test(String(b.classId))) return json({ error: "bad_class" }, 400);
   const id = await sha256(s.endpoint);
   const rec = {
@@ -1220,7 +1223,7 @@ async function ping(req, env) {
   const cls = b.classId ? String(b.classId) : "";
   // @t — устройство Skedy Teachers, @p — Skedy Parents, @b11-1 — пробник י״א/י״ב (бета), класс י״א1
   // (без имён, просто отдельная строка в статистике)
-  if (cls && !/^(c\d{1,2}|@t|@p|@b1[12]-\d{1,2})$/.test(cls)) return json({ error: "bad_class" }, 400);
+  if (cls && !/^(c\d{1,2}(_\d{1,2})?|@t|@p|@b1[12]-\d{1,2})$/.test(cls)) return json({ error: "bad_class" }, 400);
   // день считает сервер (по времени Израиля), дате с телефона не доверяем
   await statsObj(env).ping(israelDate(0), dev, cls, cleanGroups(b.groups));
   return json({ ok: true });
@@ -1360,7 +1363,7 @@ async function palSave(req, env) {
   if (!lim.ok) return json({ error: "too_many", retryAfter: lim.retryAfter }, 429);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.id !== "string" || !/^[0-9a-f]{32}$/.test(b.id)) return json({ error: "bad_id" }, 400);
-  if (!/^c\d{1,2}$/.test(b.classId || "")) return json({ error: "bad_class" }, 400);
+  if (!CLASS_ID.test(b.classId || "")) return json({ error: "bad_class" }, 400);
   return json(await statsObj(env).palSave(b.id, b.classId, cleanGroups(b.groups), new Date().toISOString()));
 }
 // Переезд на skedy.org: на iPhone у новой иконки своя память. Старое приложение (экран «Skedy переехал»)
@@ -1457,7 +1460,7 @@ async function report(req, env) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : "";
   const period = Number.isInteger(b.period) && b.period >= 0 && b.period <= 20 ? b.period : 0;
   const lesson = /^[\w-]{1,40}$/.test(b.lessonId || "") ? b.lessonId : "";
-  const cls = /^c\d{1,2}$/.test(b.classId || "") ? b.classId : "";
+  const cls = CLASS_ID.test(b.classId || "") ? b.classId : "";
   let lim;
   try { lim = await limiter(env, "report", req).hit(REPORT_MAX, REPORT_WINDOW_SEC); }
   catch (e) { return json({ error: "try_later" }, 503); }
@@ -1491,7 +1494,7 @@ async function chatPost(req, env) {
   if (!tkey) return json({ error: "bad_key" }, 400);
   const text = String(b.text || "").trim().slice(0, 1000);
   if (!text) return json({ error: "too_short" }, 400);
-  const cls = /^c\d{1,2}$/.test(b.classId || "") ? b.classId : "";
+  const cls = CLASS_ID.test(b.classId || "") ? b.classId : "";
   let lim;
   try { lim = await limiter(env, "chat", req).hit(CHAT_MAX, CHAT_WINDOW_SEC); }
   catch (e) { return json({ error: "try_later" }, 503); }
@@ -2513,6 +2516,17 @@ function migration2(st) {
 // Сервер читает их, находит уроки в нашем расписании и сохраняет изменения с id "sh:…".
 // Ручные отметки редактора не трогаются.
 
+// страница שחף; pages (Map) — уже прочитанные в этом запуске, второй раз не качаем
+function shahafGet(base, pages) {
+  return async (q) => {
+    if (pages && pages.has(q)) return pages.get(q);
+    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
+    if (!r.ok) throw new Error("shahaf " + r.status);
+    const t = await r.text();
+    if (pages) pages.set(q, t);
+    return t;
+  };
+}
 function decodeHtml(s) {
   return s
     .replace(/<[^>]*>/g, " ")
@@ -2658,13 +2672,9 @@ function findLessons(idx, cid, item) {
 // GET /beta?c=יא-1 — один класс.
 // Пробник сам находит свои уроки (betaApply в index.html). Обновляются только виды, которые проверялись в этот раз.
 const BETA_LETTERS = ["יא", "יב"];
-async function syncBeta(env, opt) {
+async function syncBeta(env, opt, pages) {
   const base = (env.SHAHAF_URL || "https://kfaryarok.shahaf.site").replace(/\/+$/, "");
-  const get = async (q) => {
-    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
-    if (!r.ok) throw new Error("shahaf " + r.status);
-    return r.text();
-  };
+  const get = shahafGet(base, pages);
   const today = israelDate(0);
   const evTab = env.SHAHAF_EVENTS_TAB || "events";
   const tabs = (opt.changes ? ["changes"] : []).concat(opt.exams ? ["exams"] : [], opt.events ? [evTab] : []);
@@ -2764,11 +2774,7 @@ function parseTimetable(html) {
 }
 async function checkBetaTT(env) {
   const base = (env.SHAHAF_URL || "https://kfaryarok.shahaf.site").replace(/\/+$/, "");
-  const get = async (q) => {
-    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
-    if (!r.ok) throw new Error("shahaf " + r.status);
-    return r.text();
-  };
+  const get = shahafGet(base);
   const first = await get("?tab=changes");
   const now = {};
   for (const letter of BETA_LETTERS) {
@@ -2794,7 +2800,7 @@ async function checkBetaTT(env) {
   return st;
 }
 
-async function syncShahaf(env, ctx, opt) {
+async function syncShahaf(env, ctx, opt, pages) {
   const base = (env.SHAHAF_URL || "https://kfaryarok.shahaf.site").replace(/\/+$/, "");
   const raw = await env.DB.get("state");
   if (!raw) return { status: "no_state" };
@@ -2812,14 +2818,14 @@ async function syncShahaf(env, ctx, opt) {
   const migrated = applyMigrations(st) || hadSecret;
   const today = israelDate(0);
   const shHide = new Set(st.shHide || []);
-  const letter = (st.classes[0] && st.classes[0].letter) || "י";
-  const get = async (q) => {
-    const r = await fetch(base + "/" + q, { headers: { "User-Agent": "Skedy (school schedule app; https://school-schedule.github.io/)" } });
-    if (!r.ok) throw new Error("shahaf " + r.status);
-    return r.text();
-  };
+  const get = shahafGet(base, pages);
   const first = await get("?tab=changes");
-  const ids = parseClassOptions(first, letter);
+  // классы всех параллелей: у каждой буквы («י», «יא», «יב») свои номера страниц
+  const ids = {};
+  for (const c of st.classes) if (!ids[c.letter]) ids[c.letter] = parseClassOptions(first, c.letter);
+  // primed: «буква:вид», что уже хоть раз проверяли. Новую параллель в первый раз сохраняем без уведомлений —
+  // иначе учителям пришли бы разом все её отмены и контрольные. י׳ проверяется давно.
+  const primed = new Set(st.primed || []), loud = new Set(), seenNow = new Set();
   const report = { at: new Date().toISOString(), classes: 0, items: 0, matched: 0, unmatched: [], unknown: [] };
   const found = new Map();
   const idx = lessonIndex(st);
@@ -2830,7 +2836,7 @@ async function syncShahaf(env, ctx, opt) {
   const evCache = new Map();
   if (opt.events) { report.events = 0; report.eventSamples = []; report.eventUnknown = []; }
   for (const c of st.classes) {
-    const sid = ids[c.num];
+    const sid = (ids[c.letter] || {})[c.num];
     if (!sid) continue;
     report.classes++;
     for (const tab of tabs) {
@@ -2857,6 +2863,7 @@ async function syncShahaf(env, ctx, opt) {
         }
         continue;
       }
+      if (c.letter !== "י") seenNow.add(c.letter + ":" + tab);
       for (const t of listItems(html, rawCache)) {
         let it = parsed.get(tab + t);
         if (it === undefined) { it = tab === "changes" ? parseChange(t) : parseExam(t); parsed.set(tab + t, it); }
@@ -2874,6 +2881,7 @@ async function syncShahaf(env, ctx, opt) {
           if (it.room) ch.room = it.room;
           if (it.type !== "cancel" && it.type !== "room") ch.note = it.note;
           found.set(id, ch);
+          if (c.letter === "י" || primed.has(c.letter + ":" + tab)) loud.add(id);
         }
       }
     }
@@ -2887,7 +2895,7 @@ async function syncShahaf(env, ctx, opt) {
   });
   const next = keep.concat([...found.values()].filter((c) => !keep.some((k) => k.id === c.id)));
   const sigOf = (list) => list.filter((c) => String(c.id).startsWith("sh:")).map((c) => c.id + "|" + (c.room || "") + "|" + (c.note || "")).sort().join("\n");
-  report.changed = sigOf(next) !== sigOf(st.changes) || migrated;
+  report.changed = sigOf(next) !== sigOf(st.changes) || migrated || [...seenNow].some((k) => !primed.has(k));
   // события: заменяем целиком (только сегодня и дальше); если у события все классы — список классов не храним
   let nextEvents = st.events;
   if (opt.events) {
@@ -2904,12 +2912,13 @@ async function syncShahaf(env, ctx, opt) {
     const prev = { changes: st.changes };
     st.changes = next;
     if (nextEvents) st.events = nextEvents;
+    if (seenNow.size) st.primed = [...new Set([...primed, ...seenNow])].sort();
     st.updatedAt = new Date().toISOString();
     // пока читали שחף, редактор опубликовал — его версию не затираем, проверим в следующий раз
     if (!(await stateCas(env, baseAt, st.updatedAt)).ok) return { ...report, status: "busy" };
     await backup(env, raw, "shahaf");
     await env.DB.put("state", JSON.stringify(st));
-    const fresh = newChanges(prev, st);
+    const fresh = newChanges(prev, st).filter((c) => !found.has(c.id) || loud.has(c.id));
     report.notified = firstRun ? 0 : fresh.length; // в первый раз ничего не рассылаем
     if (fresh.length && !firstRun) {
       const p = notifyAll(env, fresh.map((c) => describe(st, c)).filter(Boolean));
