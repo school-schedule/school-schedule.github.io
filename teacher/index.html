@@ -188,21 +188,21 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 
 /* ---------- texts ---------- */
 var T={
-he:{app:'Skedy Teachers',tagline:'מערכת שעות למורים',cevBtn:'אירועי הכיתה',cevSub:'כל האירועים הקרובים של {c}: אירועים משח״ף, ימים בלי לימודים ואסיפות הורים.',cevNone:'אין אירועים קרובים.',cevOff:'אין לימודים',cevAllDay:'כל היום',cevGroup:'בקבוצה של {n}',prBtn:'בקשות לשיחה מהורים',prSub:'הורים מהכיתות שאתם מחנכים מבקשים שיחה עם מורה. אתם מחליטים מה לעשות.',prNone:'אין בקשות.',prNoCls:'לפי המערכת אתם לא מחנכים כיתה, לכן אין כאן בקשות.',prDone:'טופל',prUndo:'להחזיר',prDel:'מחיקה',prAfter:'אחרי השיעורים',prErr:'לא הצלחנו לטעון. אולי הקישור ישן – בקשו חדש מהמזכירות.',tkOk:'הקישור האישי נשמר.',tkOther:'הקישור האישי שמור עבור {n}.',prPriv:'נמחקות יום אחרי היום שנבחר.',pmPersonal:'פגישות אישיות, {n} דק׳',pmBk:'מי נרשם',pmBkHide:'הסתרה',pmFree:'פנוי',pmNoKey:'כדי לראות מי נרשם, בקשו מהמזכירות את הקישור לאסיפה.',pmBkErr:'לא הצלחנו לטעון. אולי הקישור ישן – בקשו חדש.',pmBkN:'נרשמו {n} מתוך {m}',pmKeyOk:'הקישור לאסיפה נשמר – עכשיו רואים מי נרשם.',pmBtn:'אסיפות הורים',pmSub:'אסיפות שאתם רשומים בהן, ואסיפות של „הכיתה שלי“.',pmNone:'אין לכם אסיפות הורים קרובות.',pmDef:'אסיפת הורים',pmSoon:'בקרוב',pmAll:'כל בית הספר',pmNote:'לפי Skedy Admin. ההורים רואים אותן ב־Skedy Parents.',showGroups:'הצגת הקבוצות',hideGroups:'הסתרה',myClass:'הכיתה שלי',myClassHint:'למחנכים: בחרו את הכיתה, ובמסך המערכת יופיע גם מה יש לה בכל יום.',noClass:'בלי כיתה',meTab:'השיעורים שלי',groupsN:'{n} קבוצות',classNote:'לפי המערכת הקבועה של הכיתה.',navFind:'חיפוש',modeWho:'איפה מורה',whoSub:'איפה המורה עכשיו ומה השיעורים ביום – לפי המערכת של כל בית הספר.',whoPh:'🔍 שם המורה',whoNoNow:'אין שיעור עכשיו',whoNoDay:'אין שיעורים ביום הזה',whoNote:'לפי המערכת הקבועה. שינויים מוצגים רק לשכבה י׳.',navRooms:'חדרים',roomsTitle:'חדרים פנויים',roomsSub:'כיתות ומעבדות שאין בהן שיעור, לפי המערכת של כל בית הספר (ז׳–י״ב).',roomsNote:'לפי המערכת הקבועה. חדר יכול להיתפס בגלל שינוי – כדאי לבדוק.',roomsNone:'אין חדרים פנויים בשיעור הזה.',roomsFree:'פנויים: {n}',other:'אחר',roomsWait:'טוען את החדרים…',pushBtn:'🔔 קבלת התראות על שינויים בשיעורים שלי',pushIsOn:'🔔 ההתראות מופעלות',pushOnMsg:'מעולה! תגיע התראה כשמשהו ישתנה בשיעורים שלכם.',pushDenied:'לא אישרתם התראות. אפשר להפעיל אותן בהגדרות המכשיר.',pushFailed:'לא הצלחנו להפעיל התראות. נסו שוב.',pushUnsupported:'הדפדפן הזה לא תומך בהתראות.',pushNeedInstall:'באייפון ובאייפד התראות עובדות רק אחרי הוספה למסך הבית (ההוראות למטה).',pushNote:'בשביל ההתראות השרת שומר את השם שבחרתם ואת כתובת ההתראות של המכשיר – לא יותר.',pickTitle:'בחרו את השם שלכם',pickSub:'Skedy יראה רק את השיעורים שלכם: כיתות, חדרים, ביטולים ומבחנים.',searchPh:'🔍 חיפוש לפי שם',noMatch:'לא נמצא. נסו לכתוב אחרת.',
+he:{app:'Skedy Teachers',tagline:'מערכת שעות למורים',cevBtn:'אירועי הכיתה',cevSub:'כל האירועים הקרובים של {c}: אירועים משח״ף, ימים בלי לימודים ואסיפות הורים.',cevNone:'אין אירועים קרובים.',cevOff:'אין לימודים',cevAllDay:'כל היום',cevGroup:'בקבוצה של {n}',prBtn:'בקשות לשיחה מהורים',prSub:'הורים מהכיתות שאתם מחנכים מבקשים שיחה עם מורה. אתם מחליטים מה לעשות.',prNone:'אין בקשות.',prNoCls:'לפי המערכת אתם לא מחנכים כיתה, לכן אין כאן בקשות.',prDone:'טופל',prUndo:'להחזיר',prDel:'מחיקה',prAfter:'אחרי השיעורים',testsLater:'מאוחר יותר',prErr:'לא הצלחנו לטעון. אולי הקישור ישן – בקשו חדש מהמזכירות.',tkOk:'הקישור האישי נשמר.',tkOther:'הקישור האישי שמור עבור {n}.',prPriv:'נמחקות יום אחרי היום שנבחר.',pmPersonal:'פגישות אישיות, {n} דק׳',pmBk:'מי נרשם',pmBkHide:'הסתרה',pmFree:'פנוי',pmNoKey:'כדי לראות מי נרשם, בקשו מהמזכירות את הקישור לאסיפה.',pmBkErr:'לא הצלחנו לטעון. אולי הקישור ישן – בקשו חדש.',pmBkN:'נרשמו {n} מתוך {m}',pmKeyOk:'הקישור לאסיפה נשמר – עכשיו רואים מי נרשם.',pmBtn:'אסיפות הורים',pmSub:'אסיפות שאתם רשומים בהן, ואסיפות של „הכיתה שלי“.',pmNone:'אין לכם אסיפות הורים קרובות.',pmDef:'אסיפת הורים',pmSoon:'בקרוב',pmAll:'כל בית הספר',pmNote:'לפי Skedy Admin. ההורים רואים אותן ב־Skedy Parents.',showGroups:'הצגת הקבוצות',hideGroups:'הסתרה',myClass:'הכיתה שלי',myClassHint:'למחנכים: בחרו את הכיתה, ובמסך המערכת יופיע גם מה יש לה בכל יום.',noClass:'בלי כיתה',meTab:'השיעורים שלי',groupsN:'{n} קבוצות',classNote:'לפי המערכת הקבועה של הכיתה.',navFind:'חיפוש',modeWho:'איפה מורה',whoSub:'איפה המורה עכשיו ומה השיעורים ביום – לפי המערכת של כל בית הספר.',whoPh:'🔍 שם המורה',whoNoNow:'אין שיעור עכשיו',whoNoDay:'אין שיעורים ביום הזה',whoNote:'לפי המערכת הקבועה. שינויים מוצגים רק לשכבה י׳.',navRooms:'חדרים',roomsTitle:'חדרים פנויים',roomsSub:'כיתות ומעבדות שאין בהן שיעור, לפי המערכת של כל בית הספר (ז׳–י״ב).',roomsNote:'לפי המערכת הקבועה. חדר יכול להיתפס בגלל שינוי – כדאי לבדוק.',roomsNone:'אין חדרים פנויים בשיעור הזה.',roomsFree:'פנויים: {n}',other:'אחר',roomsWait:'טוען את החדרים…',pushBtn:'🔔 קבלת התראות על שינויים בשיעורים שלי',pushIsOn:'🔔 ההתראות מופעלות',pushOnMsg:'מעולה! תגיע התראה כשמשהו ישתנה בשיעורים שלכם.',pushDenied:'לא אישרתם התראות. אפשר להפעיל אותן בהגדרות המכשיר.',pushFailed:'לא הצלחנו להפעיל התראות. נסו שוב.',pushUnsupported:'הדפדפן הזה לא תומך בהתראות.',pushNeedInstall:'באייפון ובאייפד התראות עובדות רק אחרי הוספה למסך הבית (ההוראות למטה).',pushNote:'בשביל ההתראות השרת שומר את השם שבחרתם ואת כתובת ההתראות של המכשיר – לא יותר.',pickTitle:'בחרו את השם שלכם',pickSub:'Skedy יראה רק את השיעורים שלכם: כיתות, חדרים, ביטולים ומבחנים.',searchPh:'🔍 חיפוש לפי שם',noMatch:'לא נמצא. נסו לכתוב אחרת.',
  holBtn:'חופשות וימים בלי לימודים',mapBtn:'מפת בית הספר',holSub:'כל הימים הקרובים בלי לימודים בבית הספר: חגים, חופשות וימים מיוחדים. אם היום לא לכל בית הספר – כתובות השכבות.',holNone:'עוד אין ימים בלי לימודים במערכת.',holDay1:'יום לימודים אחד',holDays:'{n} ימי לימודים',holNote:'לפי לוח החופשות של בית הספר, שח״ף ו־Skedy Admin. חופשה שצמודה לסוף השבוע – משישי ועד שבת.',today:'היום',tomorrow:'מחר',prevDay:'יום קודם',nextDay:'יום הבא',noLessons:'אין לכם שיעורים ביום הזה',free:'חלון',cancelled:'בוטל',roomChanged:'חדר אחר',sub:'החלפה: ',subMe:'אתם מחליפים את ',test:'מבחן',exam:'בחינה',
  nowTag:'עכשיו',nextTag:'הבא',minLeft:'עוד {n} דק׳',navDay:'מערכת',navTests:'מבחנים',navMore:'עוד',navMap:'מפה',back:'חזרה',testsTitle:'מבחנים קרובים',testsSub:'מבחנים ובחינות ב־3 השבועות הקרובים, בשיעורים שלכם.',
  noTests:'אין מבחנים ב־3 השבועות הקרובים.',language:'שפה',changeMe:'שינוי מורה',studentApp:'האפליקציה לתלמידים',adminApp:'מערכת השעות של כל בית הספר',updated:'עודכן',offline:'אין אינטרנט. מוצגת המערכת האחרונה ששמורה.',
  loading:'טוען את המערכת…',loadFail:'לא הצלחנו לטעון את המערכת. בדקו את החיבור לאינטרנט.',retry:'לנסות שוב',install:'הוספה למסך הבית',
  installHint:'iPhone ו-iPad: ב-Safari לחצו על כפתור השיתוף ובחרו "הוספה למסך הבית". Android: תפריט ⋮ ← "התקנה". במחשב: סמל ההתקנה בשורת הכתובת.',
  noSchool:'אין לימודים',period:'שיעור',periods:'שיעורים',room:'חדר',backToday:'חזרה להיום',notOfficial:'Skedy הוא עוזר, לא המערכת הרשמית. אם יש ספק – בדקו בשח״ף.'},
-en:{app:'Skedy Teachers',tagline:'Timetable for teachers',cevBtn:'Class events',cevSub:'All upcoming events of {c}: Shahaf events, days off and parent meetings.',cevNone:'No upcoming events.',cevOff:'No school',cevAllDay:'All day',cevGroup:'In {n}’s group',prBtn:'Parents’ requests for a talk',prSub:'Parents from classes where you are the homeroom teacher ask to talk with a teacher. You decide what to do.',prNone:'No requests.',prNoCls:'By the timetable you are not a homeroom teacher, so there are no requests here.',prDone:'Handled',prUndo:'Undo',prDel:'Delete',prAfter:'after lessons',prErr:'Could not load. The link may be old — ask the office for a new one.',tkOk:'Personal link saved.',tkOther:'The personal link is saved for {n}.',prPriv:'Deleted the day after the chosen day.',pmPersonal:'Personal meetings, {n} min',pmBk:'Who signed up',pmBkHide:'Hide',pmFree:'free',pmNoKey:'To see who signed up, ask the office for the meeting link.',pmBkErr:'Could not load. The link may be old — ask for a new one.',pmBkN:'{n} of {m} signed up',pmKeyOk:'Meeting link saved — you can now see who signed up.',pmBtn:'Parent meetings',pmSub:'Meetings you are listed in, and meetings of “My class”.',pmNone:'You have no upcoming parent meetings.',pmDef:'Parent meeting',pmSoon:'Coming up',pmAll:'Whole school',pmNote:'From Skedy Admin. Parents see them in Skedy Parents.',showGroups:'Show groups',hideGroups:'Hide',myClass:'My class',myClassHint:'For homeroom teachers: pick your class, and the Schedule tab will also show its day.',noClass:'No class',meTab:'My lessons',groupsN:'{n} groups',classNote:'Based on the class’s regular timetable.',navFind:'Find',modeWho:'Find a teacher',whoSub:'Where a teacher is now and their lessons that day, by the whole school’s timetable.',whoPh:'🔍 Teacher’s name',whoNoNow:'No lesson right now',whoNoDay:'No lessons on this day',whoNote:'Based on the regular timetable. Changes are shown for grade 10 only.',navRooms:'Rooms',roomsTitle:'Free rooms',roomsSub:'Classrooms and labs with no lesson, by the whole school’s timetable (grades 7–12).',roomsNote:'Based on the regular timetable. A room may be taken because of a change — worth checking.',roomsNone:'No free rooms in this period.',roomsFree:'Free: {n}',other:'Other',roomsWait:'Loading rooms…',pushBtn:'🔔 Get alerts about changes in my lessons',pushIsOn:'🔔 Alerts are on',pushOnMsg:'Done! You’ll get an alert when something changes in your lessons.',pushDenied:'Alerts were not allowed. You can turn them on in your device settings.',pushFailed:'Could not turn on alerts. Try again.',pushUnsupported:'This browser does not support alerts.',pushNeedInstall:'On iPhone and iPad, alerts work only after adding the app to the Home Screen (see below).',pushNote:'For alerts, the server keeps the name you picked and this device’s alert address — nothing else.',pickTitle:'Pick your name',pickSub:'Skedy will show only your lessons: classes, rooms, cancellations and tests.',searchPh:'🔍 Search by name',noMatch:'Not found. Try spelling it differently.',
+en:{app:'Skedy Teachers',testsLater:'Later',tagline:'Timetable for teachers',cevBtn:'Class events',cevSub:'All upcoming events of {c}: Shahaf events, days off and parent meetings.',cevNone:'No upcoming events.',cevOff:'No school',cevAllDay:'All day',cevGroup:'In {n}’s group',prBtn:'Parents’ requests for a talk',prSub:'Parents from classes where you are the homeroom teacher ask to talk with a teacher. You decide what to do.',prNone:'No requests.',prNoCls:'By the timetable you are not a homeroom teacher, so there are no requests here.',prDone:'Handled',prUndo:'Undo',prDel:'Delete',prAfter:'after lessons',prErr:'Could not load. The link may be old — ask the office for a new one.',tkOk:'Personal link saved.',tkOther:'The personal link is saved for {n}.',prPriv:'Deleted the day after the chosen day.',pmPersonal:'Personal meetings, {n} min',pmBk:'Who signed up',pmBkHide:'Hide',pmFree:'free',pmNoKey:'To see who signed up, ask the office for the meeting link.',pmBkErr:'Could not load. The link may be old — ask for a new one.',pmBkN:'{n} of {m} signed up',pmKeyOk:'Meeting link saved — you can now see who signed up.',pmBtn:'Parent meetings',pmSub:'Meetings you are listed in, and meetings of “My class”.',pmNone:'You have no upcoming parent meetings.',pmDef:'Parent meeting',pmSoon:'Coming up',pmAll:'Whole school',pmNote:'From Skedy Admin. Parents see them in Skedy Parents.',showGroups:'Show groups',hideGroups:'Hide',myClass:'My class',myClassHint:'For homeroom teachers: pick your class, and the Schedule tab will also show its day.',noClass:'No class',meTab:'My lessons',groupsN:'{n} groups',classNote:'Based on the class’s regular timetable.',navFind:'Find',modeWho:'Find a teacher',whoSub:'Where a teacher is now and their lessons that day, by the whole school’s timetable.',whoPh:'🔍 Teacher’s name',whoNoNow:'No lesson right now',whoNoDay:'No lessons on this day',whoNote:'Based on the regular timetable. Changes are shown for grade 10 only.',navRooms:'Rooms',roomsTitle:'Free rooms',roomsSub:'Classrooms and labs with no lesson, by the whole school’s timetable (grades 7–12).',roomsNote:'Based on the regular timetable. A room may be taken because of a change — worth checking.',roomsNone:'No free rooms in this period.',roomsFree:'Free: {n}',other:'Other',roomsWait:'Loading rooms…',pushBtn:'🔔 Get alerts about changes in my lessons',pushIsOn:'🔔 Alerts are on',pushOnMsg:'Done! You’ll get an alert when something changes in your lessons.',pushDenied:'Alerts were not allowed. You can turn them on in your device settings.',pushFailed:'Could not turn on alerts. Try again.',pushUnsupported:'This browser does not support alerts.',pushNeedInstall:'On iPhone and iPad, alerts work only after adding the app to the Home Screen (see below).',pushNote:'For alerts, the server keeps the name you picked and this device’s alert address — nothing else.',pickTitle:'Pick your name',pickSub:'Skedy will show only your lessons: classes, rooms, cancellations and tests.',searchPh:'🔍 Search by name',noMatch:'Not found. Try spelling it differently.',
  holBtn:'Holidays and days off',mapBtn:'School map',holSub:'All upcoming days without school: holidays, vacations and special days. If a day is not for the whole school, the grades are shown.',holNone:'No days off in the schedule yet.',holDay1:'1 school day',holDays:'{n} school days',holNote:'From the school’s holiday calendar, Shahaf and Skedy Admin. A break next to a weekend is shown from Friday to Saturday.',today:'Today',tomorrow:'Tomorrow',prevDay:'Previous day',nextDay:'Next day',noLessons:'You have no lessons on this day',free:'Free period',cancelled:'Cancelled',roomChanged:'Room changed',sub:'Substitute: ',subMe:'You cover for ',test:'Test',exam:'Exam',
  nowTag:'Now',nextTag:'Next',minLeft:'{n} min left',navDay:'Schedule',navTests:'Tests',navMore:'More',navMap:'Map',back:'Back',testsTitle:'Upcoming tests',testsSub:'Tests and exams in the next 3 weeks, in your lessons.',
  noTests:'No tests in the next 3 weeks.',language:'Language',changeMe:'Change teacher',studentApp:'Student app',adminApp:'Whole-school timetable',updated:'Updated',offline:'No internet. Showing the last saved schedule.',
  loading:'Loading the schedule…',loadFail:'Could not load the schedule. Check your internet connection.',retry:'Try again',install:'Add to Home Screen',
  installHint:'iPhone and iPad: in Safari tap Share and choose "Add to Home Screen". Android: ⋮ menu → "Install". Computer: the install icon in the address bar.',
  noSchool:'No school',period:'Period',periods:'Periods',room:'Room',backToday:'Back to today',notOfficial:'Skedy is a helper, not the official schedule. If in doubt, check Shahaf.'},
-ru:{app:'Skedy Teachers',tagline:'Расписание для учителей',cevBtn:'События класса',cevSub:'Все ближайшие события {c}: события שחף, дни без учёбы и родительские собрания.',cevNone:'Ближайших событий нет.',cevOff:'Учёбы нет',cevAllDay:'Весь день',cevGroup:'Группа учителя {n}',prBtn:'Просьбы родителей о разговоре',prSub:'Родители из классов, где вы классный руководитель, просят разговор с учителем. Решаете вы.',prNone:'Просьб нет.',prNoCls:'По расписанию вы не классный руководитель, поэтому просьб здесь нет.',prDone:'Обработано',prUndo:'Вернуть',prDel:'Удалить',prAfter:'после уроков',prErr:'Не удалось загрузить. Возможно, ссылка старая — попросите новую в администрации.',tkOk:'Личная ссылка сохранена.',tkOther:'Личная ссылка сохранена для {n}.',prPriv:'Стираются на следующий день после выбранного дня.',pmPersonal:'Личные встречи по {n} мин',pmBk:'Кто записался',pmBkHide:'Скрыть',pmFree:'свободно',pmNoKey:'Чтобы видеть, кто записался, попросите у администрации ссылку на собрание.',pmBkErr:'Не удалось загрузить. Возможно, ссылка старая — попросите новую.',pmBkN:'Записались {n} из {m}',pmKeyOk:'Ссылка на собрание сохранена — теперь видно, кто записался.',pmBtn:'Родительские собрания',pmSub:'Собрания, где указаны вы, и собрания «Моего класса».',pmNone:'Ближайших собраний у вас нет.',pmDef:'Родительское собрание',pmSoon:'Скоро',pmAll:'Вся школа',pmNote:'По данным Skedy Admin. Родители видят их в Skedy Parents.',showGroups:'Показать группы',hideGroups:'Скрыть',myClass:'Мой класс',myClassHint:'Для классных руководителей: выберите класс — на вкладке «Расписание» появится и его день.',noClass:'Без класса',meTab:'Мои уроки',groupsN:'Групп: {n}',classNote:'По постоянному расписанию класса.',navFind:'Поиск',modeWho:'Где учитель',whoSub:'Где сейчас учитель и какие у него уроки в этот день — по расписанию всей школы.',whoPh:'🔍 Имя учителя',whoNoNow:'Сейчас нет урока',whoNoDay:'В этот день уроков нет',whoNote:'По постоянному расписанию. Изменения видны только для י׳.',navRooms:'Кабинеты',roomsTitle:'Свободные кабинеты',roomsSub:'Классы и лаборатории, где нет урока, по расписанию всей школы (ז׳–י״ב).',roomsNote:'По постоянному расписанию. Кабинет могли занять из-за изменений — лучше проверить.',roomsNone:'На этом уроке свободных кабинетов нет.',roomsFree:'Свободно: {n}',other:'Другое',roomsWait:'Загружаю кабинеты…',pushBtn:'🔔 Получать уведомления об изменениях в моих уроках',pushIsOn:'🔔 Уведомления включены',pushOnMsg:'Готово! Придёт уведомление, когда что-то изменится в ваших уроках.',pushDenied:'Уведомления не разрешены. Их можно включить в настройках устройства.',pushFailed:'Не получилось включить уведомления. Попробуйте ещё раз.',pushUnsupported:'Этот браузер не поддерживает уведомления.',pushNeedInstall:'На iPhone и iPad уведомления работают только после добавления на экран «Домой» (инструкция ниже).',pushNote:'Для уведомлений сервер хранит выбранное имя и адрес уведомлений этого устройства — и больше ничего.',pickTitle:'Выберите своё имя',pickSub:'Skedy покажет только ваши уроки: классы, кабинеты, отмены и контрольные.',searchPh:'🔍 Поиск по имени',noMatch:'Не найдено. Попробуйте написать иначе.',
+ru:{app:'Skedy Teachers',testsLater:'Позже',tagline:'Расписание для учителей',cevBtn:'События класса',cevSub:'Все ближайшие события {c}: события שחף, дни без учёбы и родительские собрания.',cevNone:'Ближайших событий нет.',cevOff:'Учёбы нет',cevAllDay:'Весь день',cevGroup:'Группа учителя {n}',prBtn:'Просьбы родителей о разговоре',prSub:'Родители из классов, где вы классный руководитель, просят разговор с учителем. Решаете вы.',prNone:'Просьб нет.',prNoCls:'По расписанию вы не классный руководитель, поэтому просьб здесь нет.',prDone:'Обработано',prUndo:'Вернуть',prDel:'Удалить',prAfter:'после уроков',prErr:'Не удалось загрузить. Возможно, ссылка старая — попросите новую в администрации.',tkOk:'Личная ссылка сохранена.',tkOther:'Личная ссылка сохранена для {n}.',prPriv:'Стираются на следующий день после выбранного дня.',pmPersonal:'Личные встречи по {n} мин',pmBk:'Кто записался',pmBkHide:'Скрыть',pmFree:'свободно',pmNoKey:'Чтобы видеть, кто записался, попросите у администрации ссылку на собрание.',pmBkErr:'Не удалось загрузить. Возможно, ссылка старая — попросите новую.',pmBkN:'Записались {n} из {m}',pmKeyOk:'Ссылка на собрание сохранена — теперь видно, кто записался.',pmBtn:'Родительские собрания',pmSub:'Собрания, где указаны вы, и собрания «Моего класса».',pmNone:'Ближайших собраний у вас нет.',pmDef:'Родительское собрание',pmSoon:'Скоро',pmAll:'Вся школа',pmNote:'По данным Skedy Admin. Родители видят их в Skedy Parents.',showGroups:'Показать группы',hideGroups:'Скрыть',myClass:'Мой класс',myClassHint:'Для классных руководителей: выберите класс — на вкладке «Расписание» появится и его день.',noClass:'Без класса',meTab:'Мои уроки',groupsN:'Групп: {n}',classNote:'По постоянному расписанию класса.',navFind:'Поиск',modeWho:'Где учитель',whoSub:'Где сейчас учитель и какие у него уроки в этот день — по расписанию всей школы.',whoPh:'🔍 Имя учителя',whoNoNow:'Сейчас нет урока',whoNoDay:'В этот день уроков нет',whoNote:'По постоянному расписанию. Изменения видны только для י׳.',navRooms:'Кабинеты',roomsTitle:'Свободные кабинеты',roomsSub:'Классы и лаборатории, где нет урока, по расписанию всей школы (ז׳–י״ב).',roomsNote:'По постоянному расписанию. Кабинет могли занять из-за изменений — лучше проверить.',roomsNone:'На этом уроке свободных кабинетов нет.',roomsFree:'Свободно: {n}',other:'Другое',roomsWait:'Загружаю кабинеты…',pushBtn:'🔔 Получать уведомления об изменениях в моих уроках',pushIsOn:'🔔 Уведомления включены',pushOnMsg:'Готово! Придёт уведомление, когда что-то изменится в ваших уроках.',pushDenied:'Уведомления не разрешены. Их можно включить в настройках устройства.',pushFailed:'Не получилось включить уведомления. Попробуйте ещё раз.',pushUnsupported:'Этот браузер не поддерживает уведомления.',pushNeedInstall:'На iPhone и iPad уведомления работают только после добавления на экран «Домой» (инструкция ниже).',pushNote:'Для уведомлений сервер хранит выбранное имя и адрес уведомлений этого устройства — и больше ничего.',pickTitle:'Выберите своё имя',pickSub:'Skedy покажет только ваши уроки: классы, кабинеты, отмены и контрольные.',searchPh:'🔍 Поиск по имени',noMatch:'Не найдено. Попробуйте написать иначе.',
  holBtn:'Каникулы и выходные',mapBtn:'Карта школы',holSub:'Все ближайшие дни без учёбы в школе: праздники, каникулы и особые дни. Если день не для всей школы, указаны параллели.',holNone:'Дней без учёбы в расписании пока нет.',holDay1:'1 учебный день',holDays:'Учебных дней: {n}',holNote:'По календарю каникул школы, Шахаф и Skedy Admin. Каникулы рядом с выходными — с пятницы и по субботу.',today:'Сегодня',tomorrow:'Завтра',prevDay:'Предыдущий день',nextDay:'Следующий день',noLessons:'В этот день у вас нет уроков',free:'Окно',cancelled:'Отменён',roomChanged:'Другой кабинет',sub:'Замена: ',subMe:'Вы заменяете ',test:'Контрольная',exam:'Экзамен',
  nowTag:'Сейчас',nextTag:'Дальше',minLeft:'Осталось {n} мин',navDay:'Расписание',navTests:'Контрольные',navMore:'Ещё',navMap:'Карта',back:'Назад',testsTitle:'Ближайшие контрольные',testsSub:'Контрольные и экзамены на 3 недели вперёд, на ваших уроках.',
  noTests:'В ближайшие 3 недели контрольных нет.',language:'Язык',changeMe:'Сменить учителя',studentApp:'Приложение для учеников',adminApp:'Расписание всей школы',updated:'Обновлено',offline:'Нет интернета. Показано последнее сохранённое расписание.',
@@ -242,6 +242,10 @@ function wday(s){return parse(s).getDay();}
 function todayISO(){return iso(new Date());}
 function schoolDay(s){while(wday(s)>=5)s=addDays(s,1);return s;}
 function stepDay(s,n){do{s=addDays(s,n);}while(wday(s)>=5);return s;}
+// какой день открыть: сегодня, а после последнего урока (и не раньше 16:00) — следующий учебный, как у учеников
+function homeDay(){var d=todayISO();if(wday(d)>=5||!STATE||!prefs.teacher)return schoolDay(d);
+  var end=16*60;myLessons(d).forEach(function(x){var p=per(x.l.period);if(p)end=Math.max(end,mins(p.end));});
+  return nowMins()>=end?stepDay(d,1):d;}
 function fmtDate(s){try{return new Intl.DateTimeFormat(LOC[prefs.lang],{day:'numeric',month:'long'}).format(parse(s));}catch(e){return s;}}
 function fmtStamp(s){try{return new Intl.DateTimeFormat(LOC[prefs.lang],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(s));}catch(e){return s;}}
 function mins(hm){var p=String(hm).split(':');return (+p[0])*60+(+p[1]);}
@@ -273,18 +277,21 @@ function changesFor(date,lid){return (STATE.changes||[]).filter(function(c){retu
 // мои уроки: по расписанию всей школы (teachers.json), изменения — из Skedy, где они есть (уроки י׳)
 function whoName(name){if(!WHO)return null;if(WHO.t[name])return name;var k=normT(name),r=null;Object.keys(WHO.t).forEach(function(n){if(!r&&normT(n)===k)r=n;});return r;}
 function myLessons(date){return withSubs(prefs.teacher,date,myLessons0(date));}
+// тот же урок в данных Skedy: сначала с тем же кабинетом (учитель может быть сразу у двух классов в разных), иначе по номеру урока
+function sameL(own,p,room){var a=own.filter(function(o){return o.l.period===p;});
+  return a.filter(function(o){return normT(o.l.room)===normT(room);})[0]||a[0]||null;}
 function myLessons0(date){
   var wn=whoName(prefs.teacher);if(!wn)return myLessonsSkedy(date);
-  var wd=wday(date),me=normT(prefs.teacher),own=myLessonsSkedy(date);
+  var wd=wday(date),own=myLessonsSkedy(date);
   return WHO.t[wn].filter(function(x){return x[0]===wd;}).map(function(x){
-    var sname=WHO.s[x[2]],m=null;own.forEach(function(o){if(!m&&o.l.period===x[1])m=o;});
+    var sname=WHO.s[x[2]],m=sameL(own,x[1],WHO.r[x[3]]);
     // урок есть и в Skedy — берём оттуда изменения и перевод предмета
     var l={id:m?m.l.id:'w'+x[1],period:x[1],room:WHO.r[x[3]],subjectName:sname,subjectId:m?m.l.subjectId:'w:'+sname};
     return {l:l,ch:mergeCh(m?m.ch:[],ttChFor(date,x[1],sname,wn)),aud:[WHO.a[x[4]]]};
   }).sort(function(a,b){return a.l.period-b.l.period;});
 }
-function myLessonsSkedy(date){
-  var wd=wday(date),me=normT(prefs.teacher),map={},out=[];
+function myLessonsSkedy(date,name){
+  var wd=wday(date),me=normT(name||prefs.teacher),map={},out=[];
   STATE.lessons.forEach(function(l){if(l.day!==wd||normT(l.teacher)!==me)return;
     var k=l.period+'|'+l.subjectId+'|'+(l.room||''),ch=changesFor(date,l.id);
     if(map[k]){var x=map[k];var a=audName(l.aud,nm(byId(STATE.subjects,l.subjectId)));if(a&&x.aud.indexOf(a)<0)x.aud.push(a);ch.forEach(function(c){if(!x.ch.some(function(y){return y.type===c.type;}))x.ch.push(c);});return;}
@@ -293,9 +300,18 @@ function myLessonsSkedy(date){
 }
 // мои классы (по урокам всего класса) — для событий отдельных классов
 function myClasses(){var me=normT(prefs.teacher),s={};STATE.lessons.forEach(function(l){if(normT(l.teacher)===me&&l.aud.type==='class')s[l.aud.id]=1;});return s;}
-function eventsFor(date){var mc=myClasses(),me=normT(prefs.teacher);
+// события שחף в данных Skedy — только י׳: «для всех классов» (без cls) видит тот, кто ведёт у י׳, с подписью «שכבת י׳» / классы;
+// «учёбы нет» у י׳ (off) закрывает день, только если в этот день у учителя все уроки в י׳
+function eventsFor(date){var mc=myClasses(),me=normT(prefs.teacher),wd=wday(date),ten=STATE.lessons.filter(function(l){return normT(l.teacher)===me;});
   return (STATE.events||[]).filter(function(e){if(e.date!==date)return false;if(e.teacher)return normT(e.teacher)===me;
-    return !e.cls||e.cls.some(function(c){return mc[c];});}).concat(ttOff(date,0));}
+    return e.cls?e.cls.some(function(c){return mc[c];}):!!ten.length;}).map(function(e){if(e.teacher)return e;
+    var o={};Object.keys(e).forEach(function(k){o[k]=e[k];});
+    o.who=e.cls?e.cls.map(function(c){return nm(byId(STATE.classes,c));}).filter(Boolean).join(', '):'שכבת '+GR[10];
+    if(e.off&&!e.cls){var has={},wn=whoName(prefs.teacher);ten.forEach(function(l){if(l.day===wd)has[l.period]=1;});
+      if(wn&&WHO.t[wn].some(function(x){return x[0]===wd&&!has[x[1]];}))o.off=false;}
+    return o;}).concat(ttOff(date,0));}
+// учёбы нет у всей школы (каникулы, Skedy Admin) — для «Поиска»: чужие уроки и кабинеты
+function schoolClosed(date){return ttOff(date,0).some(function(e){return e.off;});}
 // дни без учёбы из Skedy Admin (TTCH.off): для всей школы — «Учёбы нет»; для отдельных параллелей — плашка
 // (в «Моём классе» — «Учёбы нет», если параллель класса в списке)
 // каникулы школы на 5787 год (2026–2027) — по годовому плану школы («התוכנית השנתית», клетки «חופש»); на следующий год — заменить
@@ -325,7 +341,7 @@ function kind(x){var k='';x.ch.forEach(function(c){if(c.type==='test'||c.type===
 function blocks(items){var out=[];items.forEach(function(x){var k=kind(x),b=out[out.length-1];
   if(b&&k&&b.k===k&&b.s===x.l.subjectId&&x.l.period>=b.last&&x.l.period<=b.last+1){b.last=x.l.period;}
   else out.push({k:k,s:x.l.subjectId,last:x.l.period,x:x});});return out;}
-function upcomingTests(){var d=todayISO(),end=addDays(d,21),out=[];
+function upcomingTests(from,days){var d=from||todayISO(),end=addDays(d,days||21),out=[];
   for(;d<=end;d=addDays(d,1)){if(wday(d)>=5||dayOff(d))continue;
     var its=myLessons(d).filter(function(x){return kind(x);});if(its.length)out.push({date:d,items:blocks(its)});}
   return out;}
@@ -476,10 +492,10 @@ function dayStrip(d,act){var today=todayISO(),sun=addDays(d,-wday(d)),h='<div cl
   return h+'</div>';}
 function whoList(){if(whoList.k===WHO.updated)return whoList.v;whoList.k=WHO.updated;whoList.v=Object.keys(WHO.t).sort(function(a,b){return a.localeCompare(b,'he');});return whoList.v;}
 // уроки учителя в этот день по расписанию всей школы + изменения, которые знает Skedy (параллель י׳)
-function whoDay(name,date){var wd=wday(date),k=normT(name);
+function whoDay(name,date){var wd=wday(date),own=myLessonsSkedy(date,name);
   return (WHO.t[name]||[]).filter(function(x){return x[0]===wd;}).map(function(x){
-    var l=null;STATE.lessons.forEach(function(y){if(!l&&y.day===wd&&y.period===x[1]&&normT(y.teacher)===k)l=y;});
-    return {p:x[1],s:WHO.s[x[2]],r:WHO.r[x[3]],a:WHO.a[x[4]],ch:mergeCh(l?changesFor(date,l.id):[],ttChFor(date,x[1],WHO.s[x[2]],name))};})
+    var m=sameL(own,x[1],WHO.r[x[3]]);
+    return {p:x[1],s:WHO.s[x[2]],r:WHO.r[x[3]],a:WHO.a[x[4]],ch:mergeCh(m?m.ch:[],ttChFor(date,x[1],WHO.s[x[2]],name))};})
     .concat(subsFor(name,date).map(function(x){return {p:x.l.period,s:x.l.subjectName,r:x.l.room,a:x.aud[0],ch:x.ch};})).sort(function(a,b){return a.p-b.p;});}
 function renderWho(){
   var h='<h2>'+esc(t('modeWho'))+'</h2><p class="sub">'+esc(t('whoSub'))+'</p>';
@@ -491,11 +507,11 @@ function renderWho(){
   if(!ui.who||!WHO.t[ui.who])return h;
   var today=todayISO(),d=ui.rDate||schoolDay(today),ls=whoDay(ui.who,d);
   h+='<div class="dhead" style="font-size:20px;color:var(--ink);font-weight:700"><bdi>'+esc(ui.who)+'</bdi></div>';
-  if(d===today&&!dayOff(d)){var nm_=nowMins(),cur=null;(STATE.periods||[]).forEach(function(x){if(nm_>=mins(x.start)&&nm_<mins(x.end))cur=x.n;});
+  if(d===today&&!schoolClosed(d)){var nm_=nowMins(),cur=null;(STATE.periods||[]).forEach(function(x){if(nm_>=mins(x.start)&&nm_<mins(x.end))cur=x.n;});
     var xs=ls.filter(function(x){return x.p===cur&&!away(x);});
     h+='<div class="notice'+(xs.length?'':' plain')+'">'+(xs.length?esc(t('nowTag'))+': '+xs.map(function(x){var rc=x.ch.filter(function(c){return c.type==='room';})[0];return '<bdi>'+esc(rc?rc.room:x.r||'—')+'</bdi> · '+esc(t('period')+' '+x.p)+' · <bdi>'+esc(x.a)+'</bdi>';}).join('<br>'):esc(t('whoNoNow')))+'</div>';}
   h+=dayStrip(d,'rday');
-  if(dayOff(d))return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
+  if(schoolClosed(d))return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
   if(!ls.length)return h+'<div class="empty">'+esc(t('whoNoDay'))+'</div>';
   h+='<ul class="lessons">';
   ls.forEach(function(x){h+=card({l:{period:x.p,room:x.r,subjectName:x.s},ch:x.ch,aud:[x.a]});});
@@ -508,7 +524,7 @@ function renderRooms(){
   h+=dayStrip(d,'rday')+'<div class="pstrip">';
   (STATE.periods||[]).forEach(function(x){h+='<button class="chip'+(x.n===p?' on':'')+'" data-act="rp" data-id="'+x.n+'"><b>'+x.n+'</b><small>'+esc(x.start)+'</small></button>';});
   h+='</div>';
-  if(dayOff(d))return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
+  if(schoolClosed(d))return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
   var free=freeRooms(d,p),by={};
   free.forEach(function(r){var b=building(r)||t('other');(by[b]=by[b]||[]).push(r);});
   h+='<div class="dhead">'+esc(t('period')+' '+p+' · '+DAYS[prefs.lang][wday(d)]+', '+fmtDate(d)+' · '+t('roomsFree').replace('{n}',free.length))+'</div>';
@@ -689,7 +705,7 @@ function renderDay(){
   pmMine(d,d).forEach(function(o){h+=pmCard(o,false);});
   if(d===schoolDay(today)||d===today){var nx=pmMine(addDays(d,1),addDays(today,14))[0];if(nx)h+='<button class="notice plain small pmsoon" data-act="tab" data-id="pm">👪 '+esc(t('pmSoon'))+': <bdi>'+esc(nx.title||t('pmDef'))+'</bdi> · '+esc(DAYS[prefs.lang][wday(nx.date)]+', '+fmtDate(nx.date))+' · <bdi dir="ltr">'+esc(nx.from)+'</bdi></button>';}
   var off=cm?classEvents(d).some(function(e){return e.off&&!e.from;}):dayOff(d);
-  (cm?classEvents(d):eventsFor(d)).forEach(function(e){h+='<div class="notice">'+esc(e.text)+(e.from?' · '+esc(e.from===e.to?t('period')+' '+e.from:t('periods')+' '+e.from+'–'+e.to):'')+(e.room?' · <bdi>'+esc(e.room)+'</bdi>':'')+'</div>';});
+  (cm?classEvents(d):eventsFor(d)).forEach(function(e){h+='<div class="notice"><bdi>'+esc(e.text)+'</bdi>'+(!cm&&e.who?' · <bdi>'+esc(e.who)+'</bdi>':'')+(e.from?' · '+esc(e.from===e.to?t('period')+' '+e.from:t('periods')+' '+e.from+'–'+e.to):'')+(e.room?' · <bdi>'+esc(e.room)+'</bdi>':'')+'</div>';});
   if(off)return h+'<div class="empty">'+esc(t('noSchool'))+'</div>';
   var ls=cm?classLessons(d):myLessons(d);
   if(!ls)return h+'<div class="empty">'+esc(t('loading'))+'</div>';
@@ -702,7 +718,7 @@ function renderDay(){
   h+='<ul class="lessons">';
   for(var n=first;n<=last;n++){
     if(!by[n]){var fp=per(n);if(fp)h+='<li class="lesson free"><div class="num">'+n+'</div><div class="body"><div class="r1"><span>'+esc(t('free'))+'</span><span class="time">'+esc(fp.start+'–'+fp.end)+'</span></div></div></li>';continue;}
-    by[n].forEach(function(x){var mark=x.l.period===nowP?'now':x.l.period===nextP?'next':'';
+    by[n].forEach(function(x){var gone=cm?x.ch.some(function(c){return c.type==='cancel';}):away(x),mark=gone?'':x.l.period===nowP?'now':x.l.period===nextP?'next':'';
       var after='';if(mark==='now'){var p=per(n);after='<div class="left">'+esc(t('minLeft').replace('{n}',mins(p.end)-nm_))+'</div>';}
       if(x.groups){var op=!!(ui.openG||{})[n];
         after+='<button class="gtoggle" data-act="grp" data-id="'+n+'" aria-expanded="'+op+'">'+esc(t(op?'hideGroups':'showGroups'))+' '+(op?'▴':'▾')+'</button>';
@@ -744,10 +760,15 @@ function renderHol(){
   return h+'</div><p class="muted small center">'+esc(t('holNote'))+'</p>';}
 function renderTests(){
   var h=top()+'<h2>'+esc(t('testsTitle'))+'</h2><p class="sub">'+esc(t('testsSub'))+'</p>',days=upcomingTests(),today=todayISO();
-  if(!days.length)return h+'<div class="empty">'+esc(t('noTests'))+'</div>';
-  days.forEach(function(x){var rel=x.date===today?t('today'):x.date===addDays(today,1)?t('tomorrow'):DAYS[prefs.lang][wday(x.date)];
+  // дальше 3 недель — свёрнутый раздел «Позже», как у учеников
+  var later=upcomingTests(addDays(today,22),200);
+  if(!days.length)h+='<div class="empty">'+esc(t('noTests'))+'</div>';
+  var day=function(x){var rel=x.date===today?t('today'):x.date===addDays(today,1)?t('tomorrow'):DAYS[prefs.lang][wday(x.date)];
     h+='<div class="dhead">'+esc(rel+', '+fmtDate(x.date))+'</div><ul class="lessons">';
-    x.items.forEach(function(b){h+=card(b.x,'','',b.last);});h+='</ul>';});
+    x.items.forEach(function(b){h+=card(b.x,'','',b.last);});h+='</ul>';};
+  days.forEach(day);
+  if(later.length){h+='<div class="stack" style="margin-top:18px"><button class="secondary" data-act="testsLater" aria-expanded="'+!!ui.testsLater+'">'+esc((ui.testsLater?'▾ ':prefs.lang==='he'?'◂ ':'▸ ')+t('testsLater')+' ('+later.length+')')+'</button></div>';
+    if(ui.testsLater)later.forEach(day);}
   return h;
 }
 function renderMore(){
@@ -785,9 +806,12 @@ function render(){
   var h;
   if(!STATE)h=top()+'<div class="empty">'+esc(ui.failed?t('loadFail'):t('loading'))+(ui.failed?'<div class="stack"><button class="primary" data-act="retry">'+esc(t('retry'))+'</button></div>':'')+'</div>';
   else if(!meOk()||ui.screen==='pick')h=renderPick();
-  else{if(!ui.date)ui.date=schoolDay(todayISO());
+  else{if(!ui.date)ui.date=homeDay();
     h=(ui.screen==='tests'?renderTests():ui.screen==='rooms'?renderFind():ui.screen==='more'?renderMore():ui.screen==='holidays'?renderHol():ui.screen==='map'&&window.SkedyMap?renderMap():ui.screen==='pm'?renderPm():ui.screen==='preq'?renderPreq():ui.screen==='cev'&&prefs.myClass?renderCev():renderDay())+nav();}
+  // данные пришли, пока учитель печатает в поиске: поле пересоздаётся — возвращаем курсор, чтобы не закрывалась клавиатура
+  var ae=document.activeElement,fid=ae&&root.contains(ae)&&(ae.id==='q'||ae.id==='wq')?ae.id:'',fs=fid?ae.selectionStart:0;
   root.innerHTML='<div class="wrap">'+h+'</div>';
+  if(fid&&(ae=document.getElementById(fid))){ae.focus({preventScroll:true});try{ae.setSelectionRange(fs,fs);}catch(e){}}
   slideAll();slideAll.only=null;
   // новый экран, другой день или урок — карточки появляются по очереди
   var sk=(STATE?1:0)+'|'+(meOk()?ui.screen:'pick')+'|'+(ui.screen==='day'?ui.date+'|'+(ui.dMode||''):ui.screen==='rooms'?[ui.rMode,ui.rDate,ui.rP,ui.who].join('|'):'');
@@ -821,10 +845,10 @@ root.addEventListener('click',function(e){
   var sc=el.parentNode&&el.parentNode.matches&&el.parentNode.matches(SLIDES)?el.parentNode:null;slideAll.only=sc?slideKey(sc):null;
   switch(a){
     case 'push':ui.msg='';enablePush();break;
-    case 'me':prefs.teacher=id;savePrefs();syncPush();ui.screen='day';ui.q='';ui.date=schoolDay(todayISO());render();window.scrollTo(0,0);break;
+    case 'me':prefs.teacher=id;savePrefs();syncPush();ui.screen='day';ui.q='';ui.date=homeDay();render();window.scrollTo(0,0);break;
     case 'change':ui.screen='pick';render();window.scrollTo(0,0);break;
     case 'lang':prefs.lang=id;savePrefs();syncPush();render();break;
-    case 'tab':if(id==='map'&&ui.screen!=='map'&&window.SkedyMap){var mt=mapHere();SkedyMap.show(mt[0]&&mt[0].room);ui.mapFrom=null;}ui.msg='';ui.tkOk=0;if(id==='preq')prLoad();if(id==='day'&&ui.screen==='day')ui.date=schoolDay(todayISO());ui.screen=id;render();window.scrollTo(0,0);break;
+    case 'tab':if(id==='map'&&ui.screen!=='map'&&window.SkedyMap){var mt=mapHere();SkedyMap.show(mt[0]&&mt[0].room);ui.mapFrom=null;}ui.msg='';ui.tkOk=0;if(id==='preq')prLoad();if(id==='day'&&ui.screen==='day')ui.date=homeDay();ui.screen=id;render();window.scrollTo(0,0);break;
     case 'day':ui.date=stepDay(ui.date,+el.getAttribute('data-n'));ui.openG={};render();break;
     case 'goto':ui.date=id;ui.openG={};render();break;
     case 'rday':ui.rDate=id;render();break;
@@ -838,6 +862,7 @@ root.addEventListener('click',function(e){
     case 'cls':prefs.myClass=id||null;savePrefs();if(!id)ui.dMode='me';else{ui.dMode='class';if(!CLS||CLS.k!==id)loadClass();}render();break;
     case 'who':ui.who=id;ui.wq='';render();break;
     case 'rp':ui.rP=+id;render();break;
+    case 'testsLater':ui.testsLater=!ui.testsLater;render();break;
     case 'retry':load();break;
     case 'map':var mh=mapHere();SkedyMap.show(mh[0]&&mh[0].room);ui.mapFrom='more';ui.screen='map';render();window.scrollTo(0,0);break;
     case 'mapBack':ui.screen=ui.mapFrom||'more';render();window.scrollTo(0,0);break;
@@ -851,14 +876,18 @@ root.addEventListener('input',function(e){if(!e.target||e.target.id!=='q')return
   root.querySelectorAll('#tl [data-key]').forEach(function(b){var ok=!q||b.getAttribute('data-key').indexOf(q)>=0;b.hidden=!ok;if(ok)n++;});
   var nm_=document.getElementById('nomatch');if(nm_)nm_.hidden=!!n;});
 // сменить день свайпом
-var sx=null;root.addEventListener('touchstart',function(e){sx=ui.screen==='day'&&e.touches.length===1?e.touches[0].clientX:null;},{passive:true});
-root.addEventListener('touchend',function(e){if(sx==null||!STATE||!meOk())return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)<70)return;
+var sx=null,sy=0;root.addEventListener('touchstart',function(e){sx=ui.screen==='day'&&e.touches.length===1?e.touches[0].clientX:null;sy=sx==null?0:e.touches[0].clientY;},{passive:true});
+root.addEventListener('touchend',function(e){if(sx==null||!STATE||!meOk())return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
   var fwd=dx<0;if(document.documentElement.dir==='rtl')fwd=!fwd;ui.date=stepDay(ui.date,fwd?1:-1);render();},{passive:true});
 
 /* ---------- start ---------- */
 // карта школы: нажатие на кабинет (в уроке, свободных кабинетах, собрании) открывает её
 if(window.SkedyMap)SkedyMap.bind(root,{open:function(){ui.mapFrom=ui.screen;ui.screen='map';render();window.scrollTo(0,0);},render:render,shown:function(){return ui.screen==='map';}});
-render();load();
+// Cloudflare отдаёт новую версию с задержкой до минуты, а уведомление приходит сразу — перепроверяем через 30 и 75 с, как у учеников
+var reTm=[];
+function loadSoon(light){load.at=Date.now();load(light);reTm.forEach(clearTimeout);
+  reTm=[30000,75000].map(function(ms){return setTimeout(function(){if(!document.hidden)load(true);},ms);});}
+render();loadSoon();
 // заставка при запуске (~0,7 с), как у учеников: логотип с шапочкой — с пружинкой и лаймовой волной, «Skedy Teachers»,
 // потом карточки въезжают; экран под ней уже готов; нажатие пропускает; при «уменьшить движение» её нет
 (function(){
@@ -873,7 +902,11 @@ render();load();
 // раз в минуту обновляем «сейчас» и «осталось», раз в 5 минут — данные
 setInterval(function(){if(ui.screen==='day'&&STATE&&meOk())render();},60000);
 setInterval(function(){if(!document.hidden)load(true);},300000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-(load.at||0)>6e4){load.at=Date.now();load(true);}});
+// приложение осталось открытым со вчера — показываем новый день, а не вчерашний
+var openDay=todayISO();
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;
+  if(openDay!==todayISO()){openDay=todayISO();ui.rDate=null;ui.rP=null;if(STATE&&meOk()){ui.date=homeDay();render();}}
+  if(Date.now()-(load.at||0)>6e4)loadSoon(true);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'./'}).then(syncPush,function(){});
 })();
 </script>
