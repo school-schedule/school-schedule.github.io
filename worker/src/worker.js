@@ -1297,23 +1297,29 @@ function calEvents(st, sel, lang) {
     if (!l || (l.aud.type === "class" ? l.aud.id !== sel.classId : !mine.has(l.aud.id))) continue;
     items.push({ c, l });
   }
+  // контрольные не в часы урока — одним событием; уроки внутри них отдельно не пишем
+  const xs = (st.xtests || []).filter((x) => x.date >= from && x.date <= to && xHas(x, sel.classId, [...mine]));
+  const inX = (c, l) => xs.some((x) => x.date === c.date && x.type === c.type && x.note === (c.note || "") && l.period >= x.from && l.period <= x.to && normName(x.teacher) === normName(l.teacher));
   items.sort((a, b) => (a.c.date + String(a.l.period).padStart(2, "0")).localeCompare(b.c.date + String(b.l.period).padStart(2, "0")));
   const ev = [];
   for (const x of items) {
+    if (inX(x.c, x.l)) continue;
     const b = ev[ev.length - 1];
     if (b && b.date === x.c.date && b.type === x.c.type && b.subjectId === x.l.subjectId && x.l.period >= b.to && x.l.period <= b.to + 1) { b.to = x.l.period; continue; }
     ev.push({ date: x.c.date, type: x.c.type, subjectId: x.l.subjectId, from: x.l.period, to: x.l.period, note: x.c.note || "", teacher: x.l.teacher || "", room: x.l.room || "" });
   }
+  const lastP = Math.max(...st.periods.map((p) => p.n)); // позже последнего звонка — до него
+  for (const x of xs) ev.push({ date: x.date, type: x.type, subjectId: x.subjectId || "", from: Math.min(x.from, lastP), to: Math.min(x.to, lastP), note: x.note || "", teacher: x.teacher, room: x.room || "" });
   const per = new Map(st.periods.map((p) => [p.n, p]));
   return ev.filter((e) => per.get(e.from) && per.get(e.to)).map((e) => {
     const sub = byId(st.subjects, e.subjectId) || {};
     const name = sub[lang] || sub.he || "";
     const C = CAL_T[lang];
     return {
-      uid: "skedy-" + e.date + "-" + e.subjectId + "-" + e.from + "-" + e.type,
+      uid: "skedy-" + e.date + "-" + (e.subjectId || "x") + "-" + e.from + "-" + e.type,
       start: jlmToUtc(e.date, per.get(e.from).start),
       end: jlmToUtc(e.date, per.get(e.to).end),
-      summary: (e.type === "test" ? L.test : L.exam) + ": " + name + (e.note ? " (" + e.note + ")" : ""),
+      summary: (e.type === "test" ? L.test : L.exam) + ": " + (name ? name + (e.note ? " (" + e.note + ")" : "") : e.note),
       location: e.room,
       description: (e.from === e.to ? C.period + " " + e.from : C.periods + " " + e.from + "–" + e.to) + (e.teacher ? "\n" + e.teacher : "") + "\nSkedy",
     };
@@ -1922,7 +1928,7 @@ function mergeTests(list) {
   const out = [];
   for (const d of list) {
     const b = out[out.length - 1];
-    if (b && (d.type === "test" || d.type === "exam") && b.type === d.type && b.date === d.date &&
+    if (b && d.aud.type !== "x" && b.aud.type !== "x" && (d.type === "test" || d.type === "exam") && b.type === d.type && b.date === d.date &&
         b.name.he === d.name.he && b.note === d.note && d.period >= (b.to || b.period) && d.period <= (b.to || b.period) + 1) {
       b.to = d.period;
       continue;
@@ -1938,12 +1944,14 @@ function concerns(d, rec) {
   if (d.aud.type === "tt") return false; // изменения из Skedy Admin (/ttch) — только учителям
   if (d.aud.type === "pm") return !!rec.k && rec.k.some((k) => d.cids.includes(k.c)); // собрание — только родителям
   if (d.aud.type === "pr") return false; // запрос на разговор — только классному руководителю (rec.t выше)
+  if (d.aud.type === "x" && !rec.k) return xHas(d, rec.c, rec.g);
   if (rec.k) return rec.k.some((k) => concernsKid(d, k)); // родитель: урок хотя бы одного ребёнка
   if (d.aud.type === "class") return d.aud.id === rec.c;
   return rec.g.includes(d.aud.id);
 }
 function concernsKid(d, k) {
   if (d.aud.type === "pm") return d.cids.includes(k.c);
+  if (d.aud.type === "x") return xHas(d, k.c, k.g);
   return d.aud.type === "class" ? d.aud.id === k.c : k.g.includes(d.aud.id);
 }
 // у родителя с детьми из разных классов строка начинается с класса: «י׳2 · Сегодня, урок 3, …»
@@ -2638,6 +2646,45 @@ function groupFits(idx, g, cid) {
   return idx.classSubj.has(g.subjectId + "|" + cid);
 }
 // урок в нашем расписании: класс, день, номер урока, учитель
+// Контрольная не в часы урока (или только частью в них): к урокам её не привязать целиком — хранится в state.xtests:
+// {id, date, from, to, type, note, teacher, room?, subjectId?, cls:[id классов], auds:[{type,id}]}.
+// Видит её ученик класса из cls, у которого есть урок этого учителя из auds. Уроки учителя выбираем по предмету из
+// названия контрольной; ls — уроки, которые всё-таки совпали по часам.
+const subjWords = (s) => normName(s).replace(/[.,+()\/]/g, " ").split(" ").filter((w) => w.length > 1);
+function xSubjScore(st, l, note) {
+  const have = new Set();
+  for (const w of subjWords(note)) { have.add(w); if (/^[בהלו]/.test(w)) have.add(w.slice(1)); }
+  const ws = subjWords((byId(st.subjects, l.subjectId) || {}).he || "");
+  return ws.length ? ws.filter((w) => have.has(w) || (/^ה/.test(w) && have.has(w.slice(1)))).length / ws.length : 0;
+}
+const X_GENERIC = /^(חינוך|הוראה מתקנת|פרטני|ארוחת)/;
+function xAudience(st, idx, cid, it, ls) {
+  const who = normName(it.teacher), key = (l) => l.aud.type + ":" + l.aud.id;
+  let mine = [];
+  for (const a of idx.values()) for (const x of a) {
+    if (x.t !== who && x.gt !== who) continue;
+    if (x.l.aud.type === "class" ? x.l.aud.id !== cid : !x.g || !groupFits(idx, x.g, cid)) continue;
+    mine.push({ l: x.l, s: xSubjScore(st, x.l, it.note) });
+  }
+  if (!mine.length) return null;
+  const top = Math.max(...mine.map((x) => x.s));
+  if (top > 0) mine = mine.filter((x) => x.s === top);
+  else {
+    const real = mine.filter((x) => !X_GENERIC.test((byId(st.subjects, x.l.subjectId) || {}).he || ""));
+    if (real.length) mine = real;
+  }
+  const hit = new Set(ls.map(key));
+  if (mine.some((x) => hit.has(key(x.l)))) mine = mine.filter((x) => hit.has(key(x.l)));
+  const subs = [...new Set(mine.map((x) => x.l.subjectId))];
+  return { subjectId: subs.length === 1 || top > 0 ? subs[0] : "", auds: [...new Set(mine.map((x) => key(x.l)))] };
+}
+function xDescribe(st, x) {
+  const sub = byId(st.subjects, x.subjectId) || {};
+  return { k: x.date + "|" + String(x.from).padStart(2, "0"), date: x.date, type: x.type, room: x.room || "", note: x.note || "", period: x.from, to: x.to,
+    aud: { type: "x" }, cls: x.cls, auds: x.auds, t: normName(x.teacher), who: "",
+    name: { he: sub.he || x.teacher, en: sub.en || sub.he || x.teacher, ru: sub.ru || sub.he || x.teacher } };
+}
+const xHas = (x, cid, gids) => x.cls.includes(cid) && x.auds.some((a) => (a.type === "class" ? a.id === cid : gids.includes(a.id)));
 function lessonIndex(st) {
   const groups = new Map(st.groups.map((g) => [g.id, g]));
   const byDP = new Map();
@@ -2828,6 +2875,7 @@ async function syncShahaf(env, ctx, opt, pages) {
   const primed = new Set(st.primed || []), loud = new Set(), seenNow = new Set();
   const report = { at: new Date().toISOString(), classes: 0, items: 0, matched: 0, unmatched: [], unknown: [] };
   const found = new Map();
+  const xfound = new Map(), xloud = new Set(); // контрольные не в часы урока
   const idx = lessonIndex(st);
   const rawCache = new Map(), parsed = new Map();
   const evTab = env.SHAHAF_EVENTS_TAB || "events";
@@ -2872,6 +2920,21 @@ async function syncShahaf(env, ctx, opt, pages) {
         if (!it.date || it.date < today) continue;
         report.items++;
         const ls = findLessons(idx, c.id, it);
+        if (tab === "exams" && new Set(ls.map((l) => l.period)).size < it.to - it.from + 1 &&
+          !ls.some((l) => shHide.has("sh:" + it.date + ":" + l.id + ":" + it.type))) {
+          const a = xAudience(st, idx, c.id, it, ls);
+          if (a) {
+            const id = ["shx", it.date, it.from, it.to, normName(it.teacher), it.note, it.room].join("|");
+            const x = xfound.get(id) || { id, date: it.date, from: it.from, to: it.to, type: it.type, note: it.note, teacher: it.teacher, cls: [], auds: [] };
+            if (it.room) x.room = it.room;
+            if (a.subjectId && !x.subjectId) x.subjectId = a.subjectId;
+            if (!x.cls.includes(c.id)) x.cls.push(c.id);
+            for (const k of a.auds) { const i = k.indexOf(":"), o = { type: k.slice(0, i), id: k.slice(i + 1) }; if (!x.auds.some((y) => y.type === o.type && y.id === o.id)) x.auds.push(o); }
+            xfound.set(id, x);
+            if (st.xtests && (c.letter === "י" || primed.has(c.letter + ":" + tab))) xloud.add(id);
+            if (!ls.length) { report.matched++; continue; }
+          }
+        }
         if (!ls.length) { if (report.unmatched.length < 15) report.unmatched.push(c.he + ": " + t); continue; }
         report.matched++;
         for (const l of ls) {
@@ -2907,11 +2970,21 @@ async function syncShahaf(env, ctx, opt, pages) {
     report.events = nextEvents.length;
     if (JSON.stringify(nextEvents) !== JSON.stringify(st.events || [])) report.changed = true;
   }
+  // контрольные не в часы урока: прошедшие держим 45 дней (календарь, итоги месяца)
+  const oldX = st.xtests || [], xIds = new Set(oldX.map((x) => x.id));
+  let nextX = st.xtests;
+  if (opt.exams) {
+    const past = shiftDay(today, -45);
+    nextX = oldX.filter((x) => x.date < today && x.date >= past).concat([...xfound.values()]).sort((a, b) => a.date.localeCompare(b.date) || a.from - b.from || a.id.localeCompare(b.id));
+    report.xtests = nextX.length;
+    if (JSON.stringify(nextX) !== JSON.stringify(st.xtests)) report.changed = true;
+  }
   const firstRun = !(await env.DB.get("shahaf:last"));
   if (report.changed) {
     const prev = { changes: st.changes };
     st.changes = next;
     if (nextEvents) st.events = nextEvents;
+    if (nextX) st.xtests = nextX;
     if (seenNow.size) st.primed = [...new Set([...primed, ...seenNow])].sort();
     st.updatedAt = new Date().toISOString();
     // пока читали שחף, редактор опубликовал — его версию не затираем, проверим в следующий раз
@@ -2919,9 +2992,12 @@ async function syncShahaf(env, ctx, opt, pages) {
     await backup(env, raw, "shahaf");
     await env.DB.put("state", JSON.stringify(st));
     const fresh = newChanges(prev, st).filter((c) => !found.has(c.id) || loud.has(c.id));
-    report.notified = firstRun ? 0 : fresh.length; // в первый раз ничего не рассылаем
-    if (fresh.length && !firstRun) {
-      const p = notifyAll(env, fresh.map((c) => describe(st, c)).filter(Boolean));
+    const freshX = [...xfound.values()].filter((x) => xloud.has(x.id) && !xIds.has(x.id));
+    report.notified = firstRun ? 0 : fresh.length + freshX.length; // в первый раз ничего не рассылаем
+    if (report.notified) {
+      // урок внутри такой контрольной отдельно не присылаем — придёт одна строка «уроки 1–4»
+      const inX = (d) => freshX.some((x) => x.date === d.date && x.type === d.type && x.note === d.note && d.period >= x.from && d.period <= x.to && normName(x.teacher) === d.t && x.auds.some((a) => a.type === d.aud.type && a.id === d.aud.id));
+      const p = notifyAll(env, fresh.map((c) => describe(st, c)).filter((d) => d && !inX(d)).concat(freshX.map((x) => xDescribe(st, x))));
       if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
     }
   }
